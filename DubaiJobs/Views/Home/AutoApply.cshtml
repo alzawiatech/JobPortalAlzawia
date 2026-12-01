@@ -1,0 +1,1450 @@
+﻿@{
+    ViewData["Title"] = "Auto Apply";
+    var isLoggedIn = User.Identity?.IsAuthenticated == true;
+    var loginUrl = Url.Page("/Account/Login", new { area = "Identity", returnUrl = Url.Action("AutoApply", "Home") }) ?? "/Identity/Account/Login";
+
+    // Clean line icons (same style as the Content Creator / AI icons on the home page)
+    var icons = new Dictionary<string, string>
+    {
+        ["mail"] = "<rect x='3' y='5' width='18' height='14' rx='2'/><path d='M3 7l9 6 9-6'/>",
+        ["shield"] = "<path d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z'/><path d='M9 12l2 2 4-4'/>",
+        ["globe"] = "<circle cx='12' cy='12' r='9'/><path d='M3 12h18'/><path d='M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'/>",
+        ["clock"] = "<circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/>",
+        ["file"] = "<path d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z'/><path d='M14 3v5h5'/><path d='M9 13h6M9 17h4'/>",
+        ["target"] = "<circle cx='12' cy='12' r='9'/><circle cx='12' cy='12' r='5'/><circle cx='12' cy='12' r='1.2'/>",
+        ["chart"] = "<path d='M4 20V10M10 20V4M16 20v-8M22 20H2'/>",
+        ["send"] = "<path d='M22 2L11 13'/><path d='M22 2l-7 20-4-9-9-4 20-7z'/>",
+        ["headset"] = "<path d='M4 14v-2a8 8 0 0 1 16 0v2'/><rect x='3' y='14' width='4' height='6' rx='1.5'/><rect x='17' y='14' width='4' height='6' rx='1.5'/><path d='M19 20c0 1.5-2 2-5 2'/>",
+        ["monitor"] = "<rect x='3' y='4' width='18' height='12' rx='2'/><path d='M8 20h8M12 16v4'/><path d='M7 11l2.5-3 2.5 2.5L15 7'/>",
+        ["phone"] = "<rect x='7' y='2' width='10' height='20' rx='2'/><path d='M11 18h2'/>",
+        ["card"] = "<rect x='2' y='5' width='20' height='14' rx='2'/><path d='M2 10h20'/>",
+        ["edit"] = "<path d='M12 20h9'/><path d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z'/>",
+        ["sun"] = "<circle cx='12' cy='12' r='4'/><path d='M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/>",
+        ["landmark"] = "<path d='M3 21h18M5 21V10M9 21V10M15 21V10M19 21V10M2 10l10-6 10 6z'/>",
+        ["building"] = "<rect x='5' y='3' width='14' height='18' rx='1'/><path d='M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2'/>",
+        ["compass"] = "<circle cx='12' cy='12' r='9'/><path d='M15.5 8.5l-2 5-5 2 2-5z'/>"
+    };
+    Microsoft.AspNetCore.Html.IHtmlContent Icon(string n, int size = 28) =>
+        new Microsoft.AspNetCore.Html.HtmlString($"<svg width=\"{size}\" height=\"{size}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">{icons[n]}</svg>");
+
+    // 6 countries in each region (24 countries total)
+    var countries = new[]
+    {
+        new { Region = "🌴 Gulf / Middle East", Name = "UAE", Code = "ae" },
+        new { Region = "🌴 Gulf / Middle East", Name = "Saudi Arabia", Code = "sa" },
+        new { Region = "🌴 Gulf / Middle East", Name = "Qatar", Code = "qa" },
+        new { Region = "🌴 Gulf / Middle East", Name = "Kuwait", Code = "kw" },
+        new { Region = "🌴 Gulf / Middle East", Name = "Oman", Code = "om" },
+        new { Region = "🌴 Gulf / Middle East", Name = "Bahrain", Code = "bh" },
+
+        new { Region = "🏰 Europe", Name = "United Kingdom", Code = "gb" },
+        new { Region = "🏰 Europe", Name = "Germany", Code = "de" },
+        new { Region = "🏰 Europe", Name = "Italy", Code = "it" },
+        new { Region = "🏰 Europe", Name = "France", Code = "fr" },
+        new { Region = "🏰 Europe", Name = "Netherlands", Code = "nl" },
+        new { Region = "🏰 Europe", Name = "Ireland", Code = "ie" },
+
+        new { Region = "🗽 North America & Oceania", Name = "USA", Code = "us" },
+        new { Region = "🗽 North America & Oceania", Name = "Canada", Code = "ca" },
+        new { Region = "🗽 North America & Oceania", Name = "Mexico", Code = "mx" },
+        new { Region = "🗽 North America & Oceania", Name = "Australia", Code = "au" },
+        new { Region = "🗽 North America & Oceania", Name = "New Zealand", Code = "nz" },
+        new { Region = "🗽 North America & Oceania", Name = "Fiji", Code = "fj" },
+
+        new { Region = "🌏 Asia", Name = "India", Code = "in" },
+        new { Region = "🌏 Asia", Name = "Singapore", Code = "sg" },
+        new { Region = "🌏 Asia", Name = "Malaysia", Code = "my" },
+        new { Region = "🌏 Asia", Name = "Japan", Code = "jp" },
+        new { Region = "🌏 Asia", Name = "Hong Kong", Code = "hk" },
+        new { Region = "🌏 Asia", Name = "South Korea", Code = "kr" }
+    };
+
+    // Candidate photos are loaded from wwwroot/images/1.jpg through 20.jpg.
+    // Use only photos of candidates who have agreed to be featured.
+    var successStories = Enumerable.Range(1, 20)
+        .Select(i => $"{i}.jpg")
+        .ToList();
+}
+
+@section Styles {
+    <style>
+        /* Small additions only. Fonts, colours, buttons, section headers and cards come from style.css (same as the home page). */
+        .aa-hero-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 26px 0 8px;
+        }
+
+        .aa-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit,minmax(250px,1fr));
+            gap: 22px;
+        }
+
+        .aa-box {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 20px;
+            padding: 28px 24px;
+            transition: .25s;
+            height: 100%;
+        }
+
+            .aa-box:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 18px 36px rgba(20,36,61,.09);
+                border-color: #bfdbfe;
+            }
+
+            .aa-box .category-icon {
+                margin-bottom: 16px;
+            }
+
+            .aa-box h3 {
+                font-family: var(--font-display,'Sora',sans-serif);
+                font-size: 1.05rem;
+                font-weight: 700;
+                color: #0f172a;
+                margin-bottom: 8px;
+            }
+
+            .aa-box p {
+                color: #64748b;
+                font-size: .93rem;
+                margin: 0;
+                line-height: 1.6;
+            }
+
+        /* Monitoring band */
+        .aa-monitor {
+            background: #14243d;
+            color: #fff;
+            border-radius: 28px;
+            padding: 48px 36px;
+        }
+
+            .aa-monitor .section-label {
+                color: #93c5fd;
+            }
+
+            .aa-monitor h2 {
+                font-family: var(--font-display,'Sora',sans-serif);
+                font-weight: 800;
+                font-size: clamp(1.6rem,3vw,2.2rem);
+                margin: 8px 0 10px;
+            }
+
+        .aa-m-intro {
+            color: rgba(255,255,255,.72);
+            max-width: 640px;
+            margin-bottom: 30px;
+        }
+
+        .aa-mgrid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit,minmax(230px,1fr));
+            gap: 18px;
+        }
+
+        .aa-mitem {
+            background: rgba(255,255,255,.06);
+            border: 1px solid rgba(255,255,255,.12);
+            border-radius: 18px;
+            padding: 22px;
+        }
+
+            .aa-mitem .mi {
+                width: 46px;
+                height: 46px;
+                border-radius: 12px;
+                background: rgba(37,99,235,.25);
+                color: #93c5fd;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                margin-bottom: 12px;
+            }
+
+            .aa-mitem b {
+                display: block;
+                margin-bottom: 4px;
+            }
+
+            .aa-mitem span {
+                color: rgba(255,255,255,.7);
+                font-size: .9rem;
+            }
+
+        /* Countries section: subtle off-white canvas with the page's existing navy/blue palette */
+        #countries {
+            position: relative;
+            overflow: hidden;
+            padding-top: clamp(54px, 6vw, 82px);
+            padding-bottom: clamp(54px, 6vw, 82px);
+            background: linear-gradient(180deg, #f8fafc 0%, #f3f6fb 100%);
+        }
+
+            #countries .section-header {
+                margin-bottom: 30px;
+            }
+
+            #countries .section-label {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 7px 13px;
+                border-radius: 999px;
+                background: #e8effb;
+                color: #2563eb;
+                font-weight: 800;
+                letter-spacing: .06em;
+            }
+
+            #countries .section-title {
+                color: #14243d;
+            }
+
+            #countries .section-subtitle {
+                max-width: 650px;
+                margin-left: auto;
+                margin-right: auto;
+            }
+
+        /* Four elegant region rows; country pills remain light and uncluttered */
+        .aa-regions {
+            display: block;
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 4px 28px;
+            border: 1px solid #e3eaf4;
+            border-radius: 22px;
+            background: rgba(255,255,255,.78);
+            box-shadow: 0 16px 40px rgba(20,36,61,.055);
+        }
+
+        .aa-rcard {
+            width: 100%;
+            padding: 25px 2px 26px;
+            border-bottom: 1px solid #e8edf4;
+        }
+
+            .aa-rcard:last-child {
+                border-bottom: 0;
+            }
+
+        .aa-rhead {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 17px;
+        }
+
+            .aa-rhead .category-icon {
+                display: none;
+            }
+
+            .aa-rhead h3 {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                font-family: var(--font-display,'Sora',sans-serif);
+                font-size: 1.08rem;
+                font-weight: 800;
+                color: #14243d;
+                margin: 0;
+            }
+
+            .aa-rhead small {
+                display: inline-flex;
+                align-items: center;
+                padding: 5px 10px;
+                border-radius: 999px;
+                background: #edf3ff;
+                color: #315a9b;
+                font-size: 11px;
+                font-weight: 750;
+                letter-spacing: .02em;
+                white-space: nowrap;
+            }
+
+        .aa-countries {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 0;
+        }
+
+        .aa-country {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            flex: 0 0 auto;
+            min-height: 42px;
+            padding: 8px 13px;
+            border: 1px solid #e7edf5;
+            border-radius: 11px;
+            background: #fff;
+            white-space: nowrap;
+            transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+        }
+
+            .aa-country:hover {
+                transform: translateY(-2px);
+                border-color: #c7d8f4;
+                box-shadow: 0 7px 16px rgba(20,36,61,.07);
+            }
+
+            .aa-country img {
+                width: 27px;
+                height: 19px;
+                border-radius: 3px;
+                object-fit: cover;
+                box-shadow: 0 1px 3px rgba(0,0,0,.14);
+                flex-shrink: 0;
+            }
+
+            .aa-country b {
+                font-size: 13px;
+                font-weight: 700;
+                color: #26364d;
+                line-height: 1.2;
+            }
+
+        @@media (max-width: 767px) {
+            .aa-regions {
+                padding: 4px 17px;
+                border-radius: 17px;
+            }
+
+            .aa-rcard {
+                padding: 21px 0 22px;
+            }
+
+            .aa-rhead {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 7px;
+                margin-bottom: 13px;
+            }
+
+            .aa-countries {
+                gap: 8px;
+            }
+
+            .aa-country {
+                min-height: 39px;
+                padding: 7px 10px;
+                gap: 7px;
+            }
+
+                .aa-country b {
+                    font-size: 12.5px;
+                }
+        }
+
+        /* Compact four-part proof bar: keeps all highlights on one line on desktop */
+        .hero-stats {
+            display: flex;
+            align-items: stretch;
+            justify-content: center;
+            gap: 0;
+            width: 100%;
+            max-width: 980px;
+            margin: 22px auto 0;
+        }
+
+            .hero-stats .stat-item {
+                flex: 1 1 0;
+                min-width: 0;
+                padding: 5px 14px;
+                text-align: center;
+            }
+
+            .hero-stats .stat-number {
+                font-size: clamp(1.25rem, 2vw, 1.75rem);
+                line-height: 1.15;
+                white-space: nowrap;
+            }
+
+            .hero-stats .stat-label {
+                font-size: clamp(.72rem, 1vw, .86rem);
+                line-height: 1.25;
+                margin-top: 5px;
+            }
+
+            .hero-stats .stat-divider {
+                align-self: center;
+                height: 34px;
+                flex: 0 0 1px;
+            }
+
+        /* Larger, clearer country flags while keeping each region tidy */
+        .aa-country {
+            min-height: 48px;
+            padding: 8px 14px;
+            gap: 10px;
+        }
+
+            .aa-country img {
+                width: 36px;
+                height: 25px;
+                border-radius: 4px;
+            }
+
+        /* All copy in the navy monitoring panel is white for clear contrast */
+        .aa-monitor,
+        .aa-monitor .section-label,
+        .aa-monitor h2,
+        .aa-monitor .aa-m-intro,
+        .aa-monitor .aa-mitem,
+        .aa-monitor .aa-mitem b,
+        .aa-monitor .aa-mitem span {
+            color: #fff;
+        }
+
+            .aa-monitor .section-label {
+                opacity: .96;
+            }
+
+            .aa-monitor .aa-m-intro,
+            .aa-monitor .aa-mitem span {
+                color: rgba(255,255,255,.88);
+            }
+
+        @@media (max-width: 767px) {
+            .hero-stats {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                row-gap: 14px;
+                max-width: 520px;
+            }
+
+                .hero-stats .stat-item {
+                    padding: 5px 8px;
+                }
+
+                .hero-stats .stat-divider {
+                    display: none;
+                }
+
+            .aa-country img {
+                width: 34px;
+                height: 24px;
+            }
+        }
+
+        /* Highlight the main starting-price CTA in orange */
+        .aa-hero-actions .btn.btn-primary {
+            background: #f97316;
+            border-color: #f97316;
+            color: #fff;
+            box-shadow: 0 8px 20px rgba(249,115,22,.22);
+        }
+
+            .aa-hero-actions .btn.btn-primary:hover {
+                background: #ea580c;
+                border-color: #ea580c;
+                transform: translateY(-2px);
+            }
+
+        .aa-sticky a {
+            background: #f97316;
+        }
+
+            .aa-sticky a:hover {
+                background: #ea580c;
+            }
+
+        /* Plans */
+        .aa-plans {
+            display: grid;
+            grid-template-columns: repeat(auto-fit,minmax(280px,1fr));
+            gap: 24px;
+            align-items: stretch;
+        }
+
+        .aa-plan {
+            position: relative;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 24px;
+            padding: 32px 26px;
+            display: flex;
+            flex-direction: column;
+            transition: .25s;
+        }
+
+            .aa-plan:hover {
+                transform: translateY(-6px);
+                box-shadow: 0 22px 44px rgba(20,36,61,.1);
+            }
+
+            .aa-plan.popular {
+                border: 2px solid #2563eb;
+                box-shadow: 0 22px 48px rgba(37,99,235,.18);
+            }
+
+        .aa-ribbon {
+            position: absolute;
+            top: -14px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2563eb;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 6px 16px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .aa-pname {
+            font-size: 13px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            color: #2563eb;
+        }
+
+        .aa-price {
+            font-family: var(--font-display,'Sora',sans-serif);
+            font-size: 2.8rem;
+            font-weight: 800;
+            color: #14243d;
+            margin: 10px 0 2px;
+        }
+
+            .aa-price small {
+                font-size: 1rem;
+                font-weight: 600;
+                color: #64748b;
+            }
+
+        .aa-save {
+            color: #16a34a;
+            font-weight: 700;
+            font-size: 13px;
+            min-height: 20px;
+        }
+
+        .aa-daily {
+            display: inline-block;
+            margin-top: 6px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #1d4ed8;
+            background: #eff6ff;
+            border-radius: 999px;
+            padding: 3px 10px;
+        }
+
+        .aa-list {
+            list-style: none;
+            padding: 0;
+            margin: 18px 0 26px;
+            flex: 1;
+        }
+
+            .aa-list li {
+                padding: 8px 0 8px 28px;
+                position: relative;
+                font-size: 14px;
+                color: #334155;
+            }
+
+                .aa-list li::before {
+                    content: "✓";
+                    position: absolute;
+                    left: 0;
+                    top: 7px;
+                    width: 20px;
+                    height: 20px;
+                    border-radius: 50%;
+                    background: #dbeafe;
+                    color: #1d4ed8;
+                    font-size: 12px;
+                    font-weight: 800;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+
+        .aa-buy {
+            width: 100%;
+            border: none;
+            cursor: pointer;
+            padding: 15px;
+            border-radius: 14px;
+            font-weight: 800;
+            font-size: 15px;
+            background: #14243d;
+            color: #fff;
+            transition: .2s;
+            font-family: inherit;
+        }
+
+            .aa-buy:hover {
+                background: #2563eb;
+                transform: translateY(-2px);
+            }
+
+        .aa-plan.popular .aa-buy {
+            background: #2563eb;
+        }
+
+            .aa-plan.popular .aa-buy:hover {
+                background: #1d4ed8;
+            }
+
+        .aa-pay-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 28px;
+            color: #64748b;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+            .aa-pay-row span {
+                background: #fff;
+                border: 1px solid #e5e7eb;
+                border-radius: 999px;
+                padding: 6px 14px;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+        .aa-note {
+            max-width: 760px;
+            margin: 18px auto 0;
+            text-align: center;
+            font-size: 12.5px;
+            color: #94a3b8;
+        }
+
+        /* Stories */
+        .aa-stories {
+            display: grid;
+            grid-template-columns: repeat(auto-fill,minmax(220px,1fr));
+            gap: 18px;
+        }
+
+        .aa-story {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 18px;
+            overflow: hidden;
+            transition: .25s;
+        }
+
+            .aa-story:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 16px 34px rgba(20,36,61,.1);
+            }
+
+            .aa-story img.p {
+                width: 100%;
+                aspect-ratio: 1/1;
+                object-fit: cover;
+                display: block;
+            }
+
+            .aa-story .b {
+                padding: 14px 16px;
+                text-align: center;
+            }
+
+                .aa-story .b b {
+                    display: block;
+                    color: #14243d;
+                    font-size: 14px;
+                }
+
+                .aa-story .b b {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    color: #14243d;
+                }
+
+                    .aa-story .b b img {
+                        width: 20px;
+                        height: 14px;
+                        border-radius: 2px;
+                    }
+
+                .aa-story .b span {
+                    color: #64748b;
+                    font-size: 13px;
+                    display: block;
+                }
+
+        /* FAQ */
+        .aa-faq {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+            .aa-faq details {
+                background: #fff;
+                border: 1px solid #e5e7eb;
+                border-radius: 16px;
+                padding: 18px 22px;
+                margin-bottom: 12px;
+            }
+
+                .aa-faq details[open] {
+                    border-color: #bfdbfe;
+                    box-shadow: 0 10px 24px rgba(37,99,235,.08);
+                }
+
+            .aa-faq summary {
+                cursor: pointer;
+                font-weight: 700;
+                color: #14243d;
+                list-style: none;
+                display: flex;
+                justify-content: space-between;
+            }
+
+                .aa-faq summary::after {
+                    content: "+";
+                    font-size: 20px;
+                    color: #2563eb;
+                }
+
+            .aa-faq details[open] summary::after {
+                content: "–";
+            }
+
+            .aa-faq summary::-webkit-details-marker {
+                display: none;
+            }
+
+            .aa-faq p {
+                margin: 12px 0 0;
+                color: #64748b;
+                font-size: .94rem;
+            }
+
+        /* Mobile sticky bar */
+        .aa-sticky {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 900;
+            background: #fff;
+            border-top: 1px solid #e5e7eb;
+            box-shadow: 0 -8px 24px rgba(15,23,42,.1);
+            padding: 10px 16px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+            .aa-sticky b {
+                font-family: var(--font-display,'Sora',sans-serif);
+                color: #14243d;
+            }
+
+            .aa-sticky a {
+                background: #2563eb;
+                color: #fff;
+                font-weight: 700;
+                padding: 11px 20px;
+                border-radius: 12px;
+                text-decoration: none;
+                white-space: nowrap;
+            }
+
+        /* Modal */
+        .aa-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(20,36,61,.6);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            padding: 16px;
+        }
+
+            .aa-overlay.open {
+                display: flex;
+            }
+
+        .aa-modal {
+            background: #fff;
+            width: 100%;
+            max-width: 520px;
+            max-height: 92vh;
+            overflow-y: auto;
+            border-radius: 24px;
+            padding: 28px;
+            position: relative;
+            animation: aaPop .25s ease;
+        }
+
+        @@keyframes aaPop {
+            from {
+                opacity: 0;
+                transform: translateY(14px) scale(.97);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        .aa-close {
+            position: absolute;
+            top: 14px;
+            right: 16px;
+            border: none;
+            background: #f1f5f9;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        .aa-modal h3 {
+            font-family: var(--font-display,'Sora',sans-serif);
+            font-weight: 800;
+            margin-bottom: 4px;
+            color: #0f172a;
+        }
+
+        .aa-summary {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8fafc;
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin: 16px 0;
+            font-weight: 600;
+        }
+
+            .aa-summary strong {
+                font-size: 1.35rem;
+                color: #2563eb;
+                font-family: var(--font-display,'Sora',sans-serif);
+            }
+
+        .aa-methods {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .aa-method {
+            border: 2px solid #e5e7eb;
+            background: #fff;
+            border-radius: 12px;
+            padding: 12px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-family: inherit;
+        }
+
+            .aa-method.active {
+                border-color: #2563eb;
+                background: #eff6ff;
+                color: #1d4ed8;
+            }
+
+        .aa-pane {
+            display: none;
+        }
+
+            .aa-pane.active {
+                display: block;
+            }
+
+        .aa-upi-box {
+            text-align: center;
+            background: #eff6ff;
+            border: 1px dashed #93c5fd;
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 14px;
+        }
+
+        .aa-upi-num {
+            font-family: var(--font-display,'Sora',sans-serif);
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: #14243d;
+        }
+
+        .aa-copy {
+            margin-top: 8px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            border-radius: 8px;
+            padding: 6px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .aa-ol {
+            font-size: 13.5px;
+            color: #475569;
+            padding-left: 18px;
+            margin-bottom: 14px;
+        }
+
+        .aa-field {
+            margin-bottom: 12px;
+        }
+
+            .aa-field label {
+                display: block;
+                font-size: 13px;
+                font-weight: 600;
+                margin-bottom: 4px;
+                color: #334155;
+            }
+
+            .aa-field input {
+                width: 100%;
+                padding: 12px;
+                border: 1px solid #cbd5e1;
+                border-radius: 10px;
+                font: inherit;
+            }
+
+                .aa-field input:focus {
+                    outline: 2px solid #93c5fd;
+                    border-color: #2563eb;
+                }
+
+        .aa-submit {
+            width: 100%;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            background: #2563eb;
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+            .aa-submit:hover {
+                background: #1d4ed8;
+            }
+
+            .aa-submit:disabled {
+                opacity: .6;
+                cursor: not-allowed;
+            }
+
+        .aa-alert {
+            display: none;
+            padding: 12px;
+            border-radius: 10px;
+            margin-top: 12px;
+            font-size: 14px;
+        }
+
+        .aa-info {
+            font-size: 13px;
+            color: #64748b;
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+        }
+
+        @@media (max-width:900px) {
+            .aa-sticky {
+                display: flex;
+            }
+
+            .aa-monitor {
+                padding: 34px 20px;
+            }
+
+            main {
+                padding-bottom: 64px;
+            }
+        }
+    </style>
+}
+
+<!-- ════════ HERO (same structure as the home page) ════════ -->
+<section id="home" aria-labelledby="aa-hero-title">
+    <div class="hero-blob hero-blob-1" aria-hidden="true"></div>
+    <div class="hero-blob hero-blob-2" aria-hidden="true"></div>
+    <div class="dots-grid" aria-hidden="true"></div>
+
+    <div class="container">
+        <div class="hero-content">
+
+            <div class="hero-tag" data-aos="fade-down" data-aos-duration="600">
+                <span>✦</span> Auto Apply · Monitored by our Tech &amp; HR Team
+            </div>
+
+            <h1 class="hero-title" id="aa-hero-title" data-aos="fade-up" data-aos-duration="700" data-aos-delay="100">
+                Get Your Resume to the <em>People Who Hire</em>
+            </h1>
+
+            <p class="hero-desc" data-aos="fade-up" data-aos-duration="700" data-aos-delay="200">
+                We send your resume directly to HRs and hiring managers of top companies in 24 high-paying job markets,
+                while our technical and HR team closely monitor every application. More eyes on your profile means more chances of landing the job.
+            </p>
+
+            <div class="aa-hero-actions" data-aos="fade-up" data-aos-duration="800" data-aos-delay="300">
+                <a href="#plans" class="btn btn-primary">Start from ₹299 →</a>
+                <a href="#how-it-works" class="btn btn-outline">See how it works</a>
+            </div>
+
+            <div class="hero-stats" data-aos="fade-up" data-aos-duration="700" data-aos-delay="400">
+                <div class="stat-item"><div class="stat-number">24</div><div class="stat-label">Top-Paying Countries</div></div>
+                <div class="stat-divider" aria-hidden="true"></div>
+                <div class="stat-item"><div class="stat-number">Weekly</div><div class="stat-label">Progress Report</div></div>
+                <div class="stat-divider" aria-hidden="true"></div>
+                <div class="stat-item"><div class="stat-number">Tech + HR</div><div class="stat-label">Team Monitoring</div></div>
+                <div class="stat-divider" aria-hidden="true"></div>
+                <div class="stat-item"><div class="stat-number">₹299</div><div class="stat-label">Starting Price</div></div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- ════════ COUNTRIES ════════ -->
+<section id="countries" aria-labelledby="aa-country-title">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-label" data-aos="fade-up">Where We Send Your Resume</div>
+            <h2 class="section-title" id="aa-country-title" data-aos="fade-up" data-aos-delay="50">24 Countries Across 4 Regions</h2>
+            <p class="section-subtitle" data-aos="fade-up" data-aos-delay="100">
+                Explore six countries in each region and choose where you would like to apply.
+            </p>
+        </div>
+
+        <div class="aa-regions">
+            @foreach (var region in countries.GroupBy(c => c.Region))
+            {
+                var first = region.First();
+                <div class="aa-rcard" data-aos="fade-up">
+                    <div class="aa-rhead">
+                        <div class="category-icon">@Icon("globe")</div>
+                        <div>
+                            <h3>@region.Key</h3>
+                            <small>@region.Count() top job markets</small>
+                        </div>
+                    </div>
+                    <div class="aa-countries">
+                        @foreach (var c in region)
+                        {
+                            <div class="aa-country">
+                                <img src="https://flagcdn.com/w80/@(c.Code).png" alt="@c.Name flag" loading="lazy" />
+                                <b>@c.Name</b>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+
+<section id="stories" aria-labelledby="aa-story-title">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-label" data-aos="fade-up">Our Success Stories</div>
+            <h2 class="section-title" id="aa-story-title" data-aos="fade-up" data-aos-delay="50">Candidates Who Got Placed</h2>
+            <p class="section-subtitle" data-aos="fade-up" data-aos-delay="100">
+                Meet some of the candidates who achieved their overseas career goals with our support.
+            </p>
+        </div>
+        <div class="aa-stories">
+            @foreach (var image in successStories)
+            {
+                <div class="aa-story" data-aos="fade-up">
+                    <img class="p" src="@Url.Content("~/images/" + image)" alt="Successfully placed candidate" loading="lazy" />
+                    <div class="b">
+                        <b>Successfully Placed</b>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+
+<!-- ════════ WHY IT WORKS ════════ -->
+<section aria-labelledby="aa-why-title">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-label" data-aos="fade-up">Why Auto Apply</div>
+            <h2 class="section-title" id="aa-why-title" data-aos="fade-up" data-aos-delay="50">Be Seen by Decision-Makers</h2>
+            <p class="section-subtitle" data-aos="fade-up" data-aos-delay="100">
+                Most resumes get lost in job-portal queues. Auto Apply puts yours in front of the people who actually hire.
+            </p>
+        </div>
+
+        <div class="aa-grid">
+            <div class="aa-box" data-aos="fade-up" data-aos-delay="0">
+                <div class="category-icon cat-blue">@Icon("mail")</div>
+                <h3>Straight to the HR's inbox</h3>
+                <p>Your resume is delivered directly to recruiters and hiring managers, not buried in a portal.</p>
+            </div>
+            <div class="aa-box" data-aos="fade-up" data-aos-delay="60">
+                <div class="category-icon cat-green">@Icon("target")</div>
+                <h3>Matched to your role</h3>
+                <p>We target companies hiring for your profile, so every send is relevant to the reader.</p>
+            </div>
+            <div class="aa-box" data-aos="fade-up" data-aos-delay="120">
+                <div class="category-icon cat-orange">@Icon("clock")</div>
+                <h3>Save hours every week</h3>
+                <p>No searching, no repeating forms. You prepare for interviews while we handle the outreach.</p>
+            </div>
+            <div class="aa-box" data-aos="fade-up" data-aos-delay="180">
+                <div class="category-icon cat-purple">@Icon("globe")</div>
+                <h3>24 countries, one plan</h3>
+                <p>Six high-paying markets in each of four regions, all from a single subscription.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+
+
+<!-- ════════ TECH & HR MONITORING ════════ -->
+<section style="padding-top:0;" aria-labelledby="aa-mon-title">
+    <div class="container">
+        <div class="aa-monitor" data-aos="zoom-in" data-aos-duration="700">
+            <div class="section-label">You're never on your own</div>
+            <h2 id="aa-mon-title">Our Technical &amp; HR Team Closely Monitor Your Application</h2>
+            <p class="aa-m-intro">
+                Auto Apply is not a blind mass-mailer. Real people review your profile, track each send and
+                follow what happens next, so your application keeps moving.
+            </p>
+            <div class="aa-mgrid">
+                <div class="aa-mitem"><div class="mi">@Icon("edit")</div><b>HR resume review</b><span>Our HR team checks your resume and suggests improvements before it goes out.</span></div>
+                <div class="aa-mitem"><div class="mi">@Icon("monitor")</div><b>Technical monitoring</b><span>Our technical team checks delivery and tracks every send in real time.</span></div>
+                <div class="aa-mitem"><div class="mi">@Icon("shield")</div><b>Quality control</b><span>Applications go only to relevant roles and companies. No spam, no random blasts.</span></div>
+                <div class="aa-mitem"><div class="mi">@Icon("headset")</div><b>Support when you need it</b><span>Questions about your plan or applications? Our team is a message away.</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ════════ HOW IT WORKS ════════ -->
+<section id="how-it-works" aria-labelledby="how-title">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-label" data-aos="fade-up">Simple Process</div>
+            <h2 class="section-title" id="how-title" data-aos="fade-up" data-aos-delay="50">How Auto Apply Works</h2>
+            <p class="section-subtitle" data-aos="fade-up" data-aos-delay="100">
+                From payment to your first employer replies, in four easy steps.
+            </p>
+        </div>
+
+        <div class="steps-grid">
+            <div class="step-card" data-aos="fade-up" data-aos-delay="0">
+                <div class="step-number">01</div>
+                <div class="step-icon">@Icon("card")</div>
+                <div class="step-title">Choose a Plan</div>
+                <p class="step-desc">Pick the plan that fits your goals and pay securely by UPI or card.</p>
+            </div>
+            <div class="step-card" data-aos="fade-up" data-aos-delay="100">
+                <div class="step-number">02</div>
+                <div class="step-icon">@Icon("file")</div>
+                <div class="step-title">Share Your Resume</div>
+                <p class="step-desc">Send your resume, target role, salary expectation and preferred countries.</p>
+            </div>
+            <div class="step-card" data-aos="fade-up" data-aos-delay="200">
+                <div class="step-number">03</div>
+                <div class="step-icon">@Icon("send")</div>
+                <div class="step-title">We Reach the HRs</div>
+                <p class="step-desc">Your resume goes to HRs and hiring managers while our team monitors each application.</p>
+            </div>
+            <div class="step-card" data-aos="fade-up" data-aos-delay="300">
+                <div class="step-number">04</div>
+                <div class="step-icon">@Icon("chart")</div>
+                <div class="step-title">Track &amp; Get Interviews</div>
+                <p class="step-desc">Get a weekly report, see replies and prepare for the interviews that follow.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ════════ PLANS ════════ -->
+<section id="plans" aria-labelledby="aa-plan-title">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-label" data-aos="fade-up">Pricing</div>
+            <h2 class="section-title" id="aa-plan-title" data-aos="fade-up" data-aos-delay="50">Choose Your Auto Apply Plan</h2>
+            <p class="section-subtitle" data-aos="fade-up" data-aos-delay="100">
+                Pay once. No auto-renewal. Weekly report and team monitoring in every plan.
+            </p>
+        </div>
+
+        <div class="aa-plans">
+            <div class="aa-plan" data-aos="fade-up" data-aos-delay="0">
+                <div class="aa-pname">Starter</div>
+                <div class="aa-price">₹299 <small>/ 1 month</small></div>
+                <div class="aa-save">Best way to try it out</div>
+                <span class="aa-daily">Only ~₹10 a day</span>
+                <ul class="aa-list">
+                    <li>Resume sent to HRs for 1 job role</li>
+                    <li>Up to 2 countries of your choice</li>
+                    <li>Up to 50 companies / month</li>
+                    <li>Tech &amp; HR team monitoring</li>
+                    <li>Weekly progress report by email</li>
+                    <li>Email support</li>
+                </ul>
+                <button class="aa-buy" data-plan="Starter (1 Month)" data-price="299">Buy Now</button>
+            </div>
+
+            <div class="aa-plan popular" data-aos="fade-up" data-aos-delay="100">
+                <div class="aa-ribbon">MOST POPULAR</div>
+                <div class="aa-pname">Growth</div>
+                <div class="aa-price">₹799 <small>/ 3 months</small></div>
+                <div class="aa-save">Just ₹266 / month · Save 11%</div>
+                <ul class="aa-list">
+                    <li>Up to 2 job roles</li>
+                    <li>Up to 6 countries of your choice</li>
+                    <li>Up to 150 companies / month</li>
+                    <li>HR resume review &amp; keyword tips</li>
+                    <li>Detailed weekly report</li>
+                    <li>Priority email &amp; WhatsApp support</li>
+                </ul>
+                <button class="aa-buy" data-plan="Growth (3 Months)" data-price="799">Buy Now</button>
+            </div>
+
+            <div class="aa-plan" data-aos="fade-up" data-aos-delay="200">
+                <div class="aa-pname">Global Pro</div>
+                <div class="aa-price">₹1,399 <small>/ 6 months</small></div>
+                <div class="aa-save">Just ₹233 / month · Save 22%</div>
+                <ul class="aa-list">
+                    <li>Up to 3 job roles</li>
+                    <li>All 24 supported countries</li>
+                    <li>Up to 300 companies / month</li>
+                    <li>HR resume review &amp; interview tips</li>
+                    <li>Weekly report with country-wise insights</li>
+                    <li>Cover-letter templates per country</li>
+                    <li>Priority support</li>
+                </ul>
+                <button class="aa-buy" data-plan="Global Pro (6 Months)" data-price="1399">Buy Now</button>
+            </div>
+        </div>
+
+        <div class="aa-pay-row">
+            <span>@Icon("phone", 16) UPI</span><span>@Icon("card", 16) Credit / Debit Card</span><span>@Icon("shield", 16) One-time payment</span>
+        </div>
+        <p class="aa-note">
+            Auto Apply sends your resume to employers and reports the results. It does not guarantee interviews,
+            job offers, visas or employment. Limits shown are the maximum for each plan.
+        </p>
+    </div>
+</section>
+
+<!-- ════════ FAQ ════════ -->
+<section aria-labelledby="aa-faq-title">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-label" data-aos="fade-up">FAQ</div>
+            <h2 class="section-title" id="aa-faq-title" data-aos="fade-up" data-aos-delay="50">Frequently Asked Questions</h2>
+        </div>
+        <div class="aa-faq" data-aos="fade-up">
+            <details><summary>What does the technical and HR team do?</summary><p>Our HR team reviews your resume and our technical team tracks delivery and responses, so your applications are monitored from start to finish.</p></details>
+            <details><summary>How do I start after paying?</summary><p>Once we confirm your payment, we contact you by email to collect your resume and job preferences, then start sending.</p></details>
+            <details><summary>Will the subscription renew automatically?</summary><p>No. Every plan is a one-time payment for the period shown. You decide whether to renew.</p></details>
+            <details><summary>Can I change my target countries?</summary><p>Yes. Contact support and we will update your preferences within your plan's country limit.</p></details>
+            <details><summary>Do you guarantee a job?</summary><p>No. We send your resume, monitor it and report the results, but hiring decisions are made by employers.</p></details>
+        </div>
+    </div>
+</section>
+
+<!-- ════════ CTA ════════ -->
+<section id="cta" aria-labelledby="cta-title">
+    <div class="container">
+        <div class="cta-inner" data-aos="zoom-in" data-aos-duration="700">
+            <div class="cta-content">
+                <h2 class="cta-title" id="cta-title">Your Next Job Could Be One Resume Away</h2>
+                <p class="cta-subtitle">
+                    Start Auto Apply for just ₹299 and let our team put your resume in front of top hiring companies.
+                </p>
+                <div class="cta-buttons">
+                    <a href="#plans" class="btn btn-accent">Choose a Plan</a>
+                    <a asp-controller="Home" asp-action="Index" asp-fragment="contact" class="btn btn-outline-white">Talk to Us</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Mobile sticky buy bar -->
+<div class="aa-sticky" aria-label="Quick buy">
+    <div><b>Auto Apply</b><br /><small>From ₹299 / month</small></div>
+    <a href="#plans">Buy Now</a>
+</div>
+
+<!-- PAYMENT MODAL -->
+<div class="aa-overlay" id="aaOverlay" role="dialog" aria-modal="true" aria-labelledby="aaModalTitle">
+    <div class="aa-modal">
+        <button type="button" class="aa-close" id="aaClose" aria-label="Close">×</button>
+        <h3 id="aaModalTitle">Complete Your Purchase</h3>
+        <div class="aa-summary"><span id="aaPlanName">Plan</span><strong id="aaPlanPrice">₹0</strong></div>
+
+        @if (!isLoggedIn)
+        {
+            <div class="aa-info">
+                Tip: <a href="@loginUrl">Sign in</a> first so we can link the plan to your account. You can also continue as a guest.
+            </div>
+        }
+
+        <div class="aa-methods">
+            <button type="button" class="aa-method active" data-pane="upi">@Icon("phone", 18) UPI</button>
+            <button type="button" class="aa-method" data-pane="card">@Icon("card", 18) Card</button>
+        </div>
+
+        <div class="aa-pane active" id="pane-upi">
+            <div class="aa-upi-box">
+                <div style="font-size:13px;color:#475569;">Pay via any UPI app to</div>
+                <div class="aa-upi-num">+91 8714236354</div>
+                <button type="button" class="aa-copy" id="aaCopy">Copy number</button>
+            </div>
+            <ol class="aa-ol">
+                <li>Open Google Pay, PhonePe, Paytm or any UPI app.</li>
+                <li>Choose "Pay to phone number" and enter <strong>8714236354</strong>.</li>
+                <li>Pay exactly <strong id="aaPayAmt">₹0</strong>.</li>
+                <li>Enter your details and the UPI transaction ID (UTR) below.</li>
+            </ol>
+            <form id="aaUpiForm">
+                <div class="aa-field"><label>Full name</label><input type="text" name="name" required /></div>
+                <div class="aa-field"><label>Email</label><input type="email" name="email" required /></div>
+                <div class="aa-field"><label>WhatsApp / phone</label><input type="tel" name="phone" required /></div>
+                <div class="aa-field"><label>UPI transaction ID (UTR)</label><input type="text" name="utr" required minlength="8" /></div>
+                <button type="submit" class="aa-submit">I Have Paid – Confirm</button>
+            </form>
+        </div>
+
+        <div class="aa-pane" id="pane-card">
+            <div class="aa-info">
+                For your security we never collect card numbers on this site. Enter your details and we will send you a
+                secure card payment link (credit/debit) for the amount shown.
+            </div>
+            <form id="aaCardForm">
+                <div class="aa-field"><label>Full name</label><input type="text" name="name" required /></div>
+                <div class="aa-field"><label>Email</label><input type="email" name="email" required /></div>
+                <div class="aa-field"><label>WhatsApp / phone</label><input type="tel" name="phone" required /></div>
+                <button type="submit" class="aa-submit">Request Card Payment Link</button>
+            </form>
+        </div>
+
+        <div class="aa-alert" id="aaAlert" role="alert"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var ACCESS_KEY = '01cbd081-b532-4ac9-8219-9ef6098d09cc';
+            var overlay = document.getElementById('aaOverlay');
+            var alertBox = document.getElementById('aaAlert');
+            var current = { plan: '', price: 0 };
+
+            function inr(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+            function showAlert(ok, text) {
+                alertBox.style.display = 'block';
+                alertBox.style.background = ok ? '#ecfdf5' : '#fef2f2';
+                alertBox.style.color = ok ? '#065f46' : '#991b1b';
+                alertBox.style.border = '1px solid ' + (ok ? '#a7f3d0' : '#fecaca');
+                alertBox.textContent = text;
+            }
+            function openModal(plan, price) {
+                current = { plan: plan, price: price };
+                document.getElementById('aaPlanName').textContent = plan;
+                document.getElementById('aaPlanPrice').textContent = inr(price);
+                document.getElementById('aaPayAmt').textContent = inr(price);
+                alertBox.style.display = 'none';
+                overlay.classList.add('open');
+                document.body.style.overflow = 'hidden';
+            }
+            function closeModal() { overlay.classList.remove('open'); document.body.style.overflow = ''; }
+
+            document.querySelectorAll('.aa-buy').forEach(function (b) {
+                b.addEventListener('click', function () { openModal(b.dataset.plan, parseInt(b.dataset.price, 10)); });
+            });
+            document.getElementById('aaClose').addEventListener('click', closeModal);
+            overlay.addEventListener('click', function (e) { if (e.target === overlay) closeModal(); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+            document.querySelectorAll('.aa-method').forEach(function (m) {
+                m.addEventListener('click', function () {
+                    document.querySelectorAll('.aa-method').forEach(function (x) { x.classList.remove('active'); });
+                    document.querySelectorAll('.aa-pane').forEach(function (x) { x.classList.remove('active'); });
+                    m.classList.add('active');
+                    document.getElementById('pane-' + m.dataset.pane).classList.add('active');
+                    alertBox.style.display = 'none';
+                });
+            });
+
+            document.getElementById('aaCopy').addEventListener('click', function () {
+                var btn = this, num = '8714236354';
+                (navigator.clipboard ? navigator.clipboard.writeText(num) : Promise.reject())
+                    .then(function () { btn.textContent = 'Copied ✓'; })
+                    .catch(function () { btn.textContent = 'Number: ' + num; });
+                setTimeout(function () { btn.textContent = 'Copy number'; }, 2000);
+            });
+
+            function submitOrder(form, method) {
+                var btn = form.querySelector('button[type=submit]');
+                var original = btn.textContent;
+                btn.disabled = true; btn.textContent = 'Sending...';
+                var data = new FormData(form);
+                data.append('access_key', ACCESS_KEY);
+                data.append('subject', 'Auto Apply order – ' + current.plan + ' (' + method + ')');
+                data.append('from_name', 'DubaiJobs Auto Apply');
+                data.append('plan', current.plan);
+                data.append('amount', inr(current.price));
+                data.append('payment_method', method);
+                fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Accept': 'application/json' }, body: data })
+                    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                    .then(function (res) {
+                        if (res.ok && res.j.success) {
+                            showAlert(true, method === 'UPI'
+                                ? 'Thank you! We received your payment details and will confirm your plan by email shortly.'
+                                : 'Thank you! We will email you a secure card payment link shortly.');
+                            form.reset();
+                        } else { showAlert(false, 'Sorry, something went wrong. Please try again.'); }
+                    })
+                    .catch(function () { showAlert(false, 'Network error. Please try again later.'); })
+                    .then(function () { btn.disabled = false; btn.textContent = original; });
+            }
+            document.getElementById('aaUpiForm').addEventListener('submit', function (e) { e.preventDefault(); submitOrder(this, 'UPI'); });
+            document.getElementById('aaCardForm').addEventListener('submit', function (e) { e.preventDefault(); submitOrder(this, 'Card'); });
+        })();
+    </script>
+}

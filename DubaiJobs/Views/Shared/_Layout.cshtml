@@ -17,7 +17,14 @@
     {
         initials = "U";
     }
-    var postJobReturnUrl = Url.Action("dashboard", "Home") ?? "/";
+
+    // Post a Job opens the dashboard tab for signed-in users and returns there after login.
+    var postJobReturnUrl = Url.Action("dashboard", "Home", new { view = "post" }) ?? "/";
+    var postJobUrl = isLoggedIn
+        ? postJobReturnUrl
+        : (Url.Page("/Account/Login", new { area = "Identity", returnUrl = postJobReturnUrl })
+           ?? "/Identity/Account/Login");
+    var autoApplyUrl = Url.Action("AutoApply", "Home") ?? "/Home/AutoApply";
 }
 
 <!DOCTYPE html>
@@ -42,6 +49,121 @@
 
     <!-- Authentication Navigation CSS -->
     <style>
+            /* Distinctive Auto Apply call-to-action */
+            
+/* Premium Navy & Gold Auto Apply Button */
+.btn-autoapply {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+
+    color: #ffffff !important;
+    font-weight: 800;
+    letter-spacing: .01em;
+
+    border: 1px solid rgba(251, 191, 36, .65);
+    border-radius: 999px;
+
+    background: linear-gradient(
+        115deg,
+        #172554,
+        #1e3a8a 55%,
+        #172554
+    );
+
+    box-shadow: 0 5px 18px rgba(30, 58, 138, .28);
+    transition: transform .25s ease, box-shadow .25s ease;
+    animation: autoApplyPulse 3.5s ease-in-out infinite;
+}
+
+.btn-autoapply::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: -60%;
+    left: -45%;
+    width: 35%;
+    height: 220%;
+    transform: rotate(25deg);
+    background: rgba(255, 255, 255, .25);
+    filter: blur(2px);
+    animation: autoApplyShine 4s ease-in-out infinite;
+}
+
+.btn-autoapply:hover {
+    color: #ffffff !important;
+    transform: translateY(-2px);
+    border-color: #fbbf24;
+    box-shadow: 0 8px 24px rgba(30, 58, 138, .42);
+}
+
+.autoapply-spark {
+    color: #fbbf24;
+    font-size: 1.05em;
+    line-height: 1;
+}
+
+@@keyframes autoApplyPulse {
+    0%, 100% {
+        box-shadow: 0 5px 18px rgba(30, 58, 138, .22);
+    }
+    50% {
+        box-shadow: 0 6px 23px rgba(251, 191, 36, .25);
+    }
+}
+
+@@keyframes autoApplyShine {
+    0%, 15% { left: -45%; }
+    65%, 100% { left: 130%; }
+}
+
+@@media (prefers-reduced-motion: reduce) {
+    .btn-autoapply,
+    .btn-autoapply::before {
+        animation: none;
+        transition: none;
+    }
+}
+
+
+            @@keyframes autoApplyPulse {
+                0%, 100% {
+                    box-shadow: 0 7px 22px rgba(37, 99, 235, .25);
+                }
+
+                50% {
+                    box-shadow: 0 8px 28px rgba(124, 58, 237, .42);
+                }
+            }
+
+            @@keyframes autoApplyShine {
+                0%, 18% {
+                    left: -45%;
+                    opacity: 0;
+                }
+
+                28% {
+                    opacity: 1;
+                }
+
+                58%, 100% {
+                    left: 125%;
+                    opacity: 0;
+                }
+            }
+
+            @@media (prefers-reduced-motion: reduce) {
+                .btn-autoapply,
+                .btn-autoapply::before {
+                    animation: none;
+                }
+            }
+
             /* Desktop authentication menu item */
             .nav-auth-item {
                 position: relative;
@@ -265,6 +387,19 @@
                 overflow-wrap: anywhere;
             }
 
+            .mobile-autoapply-link {
+                display: block;
+                margin: 5px 14px;
+                padding: 11px 14px;
+                border-radius: 12px;
+                color: #ffffff !important;
+                font-size: 14px;
+                font-weight: 800;
+                text-decoration: none;
+                background: linear-gradient(110deg, #5b21b6, #2563eb, #0891b2);
+                box-shadow: 0 5px 16px rgba(37, 99, 235, .2);
+            }
+
             .mobile-menu-link {
                 display: block;
                 padding: 8px 4px;
@@ -344,7 +479,7 @@
 
                     <li>
                         <a asp-controller="Home" asp-action="BrowsJobs">
-                            Jobs
+                            Find Jobs
                         </a>
                     </li>
 
@@ -408,8 +543,9 @@
                                         <span>View Dashboard</span>
                                     </a>
 
-                                    <a asp-area="Identity"
-                                       asp-page="/Account/Manage/Index"
+                                    <a asp-controller="Home"
+                                       asp-action="dashboard"
+                                       asp-route-view="profile"
                                        class="profile-dropdown-item"
                                        role="menuitem">
                                         <span>👤</span>
@@ -417,7 +553,8 @@
                                     </a>
 
                                     <a asp-controller="Home"
-                                       asp-action="CompanySettings"
+                                       asp-action="dashboard"
+                                       asp-route-view="company"
                                        class="profile-dropdown-item"
                                        role="menuitem">
                                         <span>🏢</span>
@@ -457,16 +594,16 @@
                 <!-- Header Buttons -->
                 <div class="nav-cta">
 
-                    <a asp-controller="Jobs"
-                       asp-action="Index"
-                       class="btn btn-outline">
-                        Auto Apply
+                    <a href="@autoApplyUrl" class="btn btn-autoapply" aria-label="Explore AI-powered Auto Apply">
+                        <span class="autoapply-spark" aria-hidden="true">✦</span>
+                        <span>Let AI Apply</span>
                     </a>
 
                     @if (isLoggedIn)
                     {
                         <a asp-controller="Home"
                            asp-action="dashboard"
+                           asp-route-view="post"
                            class="btn btn-primary">
                             Post a Job
                         </a>
@@ -508,7 +645,9 @@
 
             <a asp-controller="Home" asp-action="Index">Home</a>
 
-            <a asp-controller="Jobs" asp-action="Index">Jobs</a>
+            <a asp-controller="Home" asp-action="BrowsJobs">Jobs</a>
+
+            <a href="@autoApplyUrl" class="mobile-autoapply-link">✦ AI Auto Apply</a>
 
             <a asp-controller="Home"
                asp-action="Index"
@@ -543,18 +682,27 @@
 
                     <a asp-controller="Home"
                        asp-action="dashboard"
+                       asp-route-view="post"
                        class="mobile-menu-link">
-                        📊 Go to Dashboard / Post a Job
+                        ➕ Post a Job
                     </a>
 
-                    <a asp-area="Identity"
-                       asp-page="/Account/Manage/Index"
+                    <a asp-controller="Home"
+                       asp-action="dashboard"
+                       class="mobile-menu-link">
+                        📊 Go to Dashboard
+                    </a>
+
+                    <a asp-controller="Home"
+                       asp-action="dashboard"
+                       asp-route-view="profile"
                        class="mobile-menu-link">
                         👤 User Profiles
                     </a>
 
                     <a asp-controller="Home"
-                       asp-action="CompanySettings"
+                       asp-action="dashboard"
+                       asp-route-view="company"
                        class="mobile-menu-link">
                         🏢 Company Settings
                     </a>
@@ -656,7 +804,7 @@
                     <ul class="footer-links" role="list">
 
                         <li>
-                            <a asp-controller="Jobs" asp-action="Index">
+                            <a asp-controller="Home" asp-action="BrowsJobs">
                                 Browse Jobs
                             </a>
                         </li>
@@ -669,11 +817,11 @@
                             </a>
                         </li>
 
-                        <li><a href="#">Career Advice</a></li>
+                    @*     <li><a href="#">Career Advice</a></li>
 
                         <li><a href="#">Resume Builder</a></li>
 
-                        <li><a href="#">Salary Guide</a></li>
+                        <li><a href="#">Salary Guide</a></li> *@
 
                     </ul>
 
@@ -688,18 +836,20 @@
                     <ul class="footer-links" role="list">
 
                         <li>
-                            <a asp-controller="Jobs" asp-action="Create">
+                            <a href="@postJobUrl">
                                 Post a Job
                             </a>
                         </li>
 
-                        <li><a href="#">Talent Search</a></li>
+                        <li><a href="#">Job Search</a></li>
 
-                        <li><a href="#">Pricing Plans</a></li>
+                        <li><a href="@autoApplyUrl">Auto Apply</a></li>
 
-                        <li><a href="#">Employer Branding</a></li>
+                     @*    <li><a href="@autoApplyUrl">Pricing Plans</a></li> *@
 
-                        <li><a href="#">Recruitment API</a></li>
+                       @*  <li><a href="#">Employer Branding</a></li>
+
+                        <li><a href="#">Recruitment API</a></li> *@
 
                     </ul>
 
@@ -745,21 +895,26 @@
                             }
                         </li>
 
-                        <li>
-                            <a asp-controller="Home" asp-action="contact">
-                                Contact
-                            </a>
-                        </li>
 
                         <li>
+                            
+                        <a asp-controller="Home"
+               asp-action="Index"
+               asp-fragment="contact">
+                Contact
+            </a>
+                           
+                        </li>
+
+                       @*  <li>
                             <a asp-controller="Home"
                                asp-action="Index"
                                asp-fragment="contact">
                                 Contact
                             </a>
-                        </li>
+                        </li> *@
 
-                        <li><a href="#">Blog</a></li>
+                       @*  <li><a href="#">Blog</a></li> *@
 
                     </ul>
 

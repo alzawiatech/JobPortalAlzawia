@@ -1420,7 +1420,7 @@
                 </article>
             </div>
 
-            <div class="ed-panel" data-aos="fade-up" data-aos-delay="100">
+            <div class="ed-panel" id="dashboardPanel" data-aos="fade-up" data-aos-delay="100">
 
                 <div class="ed-tabs" role="tablist" aria-label="Dashboard sections">
 
@@ -2046,7 +2046,7 @@
             changeStatus: id => `/PostJob/ChangeStatus/${encodeURIComponent(id)}`,
             delete: id => `/PostJob/Delete/${encodeURIComponent(id)}`,
             applicants: id => `/Home/Applicants/${encodeURIComponent(id)}`,
-            // TODO: point this to your real profile/CV save action
+            getProfile: '/Account/GetProfile',
             saveProfile: '/Account/SaveProfile'
         };
 
@@ -2367,6 +2367,10 @@
                 $('jobTitle').focus({ preventScroll: true });
             }
 
+            if (name === 'profile') {
+                loadProfile();
+            }
+
             if (name === 'company') {
                 readCompanyInformation();
                 fillCompanyInformationForm();
@@ -2441,6 +2445,62 @@
             box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
 
+        // Load the signed-in user's saved profile and CV information.
+        // The server must identify the user from the authenticated Identity session.
+        async function loadProfile() {
+            const nameLabel = $('profileResumeName');
+
+            try {
+                if (nameLabel) nameLabel.textContent = 'Loading saved CV...';
+
+                const response = await fetch(API.getProfile, {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: { 'Accept': 'application/json' }
+                });
+
+                if (!response.ok) {
+                    let message = 'Could not load your saved profile.';
+
+                    if (response.status === 401 || response.status === 403) {
+                        message = 'Your session may have expired. Please sign in again.';
+                    } else {
+                        try {
+                            const errorResult = await response.json();
+                            message = errorResult.message || errorResult.title || message;
+                        } catch (_) {
+                            // Keep the default message if the response is not JSON.
+                        }
+                    }
+
+                    throw new Error(message);
+                }
+
+                const profile = await response.json();
+
+                $('profileFirstName').value = profile.firstName || '';
+                $('profileLastName').value = profile.lastName || '';
+                $('profileEmail').value = profile.email || '';
+                $('profilePhone').value = profile.phone || '';
+                $('profileCoverLetter').value = profile.coverLetter || '';
+
+                // Browsers prevent assigning a server file to an input[type=file].
+                if (profile.hasResume && profile.resumeFileName) {
+                    nameLabel.textContent = 'Saved CV: ' + profile.resumeFileName;
+                } else {
+                    nameLabel.textContent = 'No saved CV';
+                }
+
+                $('profileResume').value = '';
+                $('profileMessage').className = 'ed-message';
+                $('profileMessage').textContent = '';
+            } catch (error) {
+                console.error('Loading profile failed:', error);
+                if (nameLabel) nameLabel.textContent = 'Unable to load saved CV';
+                showProfileMessage(error.message || 'Unable to load your profile.', 'error');
+            }
+        }
+
         function validateResume(file) {
             if (!file) return '';
 
@@ -2463,7 +2523,7 @@
             const file = input.files && input.files[0];
 
             if (!file) {
-                $('profileResumeName').textContent = 'No file chosen';
+                // Keep the saved-CV label until the user selects a replacement.
                 return;
             }
 
@@ -2500,22 +2560,22 @@
             }
 
             const fileProblem = validateResume(file);
-
             if (fileProblem) {
                 showProfileMessage(fileProblem, 'error');
                 return;
             }
 
             const body = new FormData();
+            // Include the standard ASP.NET Core antiforgery form field and header.
+            body.append('__RequestVerificationToken', getToken());
             body.append('firstName', $('profileFirstName').value.trim());
             body.append('lastName', $('profileLastName').value.trim());
             body.append('email', email);
             body.append('phone', $('profilePhone').value.trim());
             body.append('coverLetter', cover);
 
-            if (file) {
-                body.append('resume', file);
-            }
+            // No new file means the server should retain the existing saved CV.
+            if (file) body.append('resume', file);
 
             const btn = $('saveProfileBtn');
             btn.disabled = true;
@@ -2529,8 +2589,23 @@
                     body: body
                 });
 
+                let result = null;
+                const contentType = response.headers.get('content-type') || '';
+
+                if (contentType.includes('application/json')) {
+                    result = await response.json();
+                } else {
+                    result = await response.text();
+                }
+
                 if (!response.ok) {
                     let message = 'Could not save your profile. Please try again.';
+
+                    if (result && typeof result === 'object') {
+                        message = result.message || result.title || message;
+                    } else if (typeof result === 'string' && result.trim()) {
+                        message = result;
+                    }
 
                     if (response.status === 401 || response.status === 403) {
                         message = 'Your session may have expired. Please sign in again.';
@@ -2539,10 +2614,17 @@
                     throw new Error(message);
                 }
 
+                if (file) {
+                    $('profileResumeName').textContent = 'Saved CV: ' + file.name;
+                    $('profileResume').value = '';
+                } else if (result && typeof result === 'object' && result.resumeFileName) {
+                    $('profileResumeName').textContent = 'Saved CV: ' + result.resumeFileName;
+                }
+
                 showProfileMessage('Your profile has been saved successfully.', 'success');
             } catch (error) {
                 console.error('Saving profile failed:', error);
-                showProfileMessage(error.message, 'error');
+                showProfileMessage(error.message || 'Could not save your profile.', 'error');
             } finally {
                 btn.disabled = false;
                 btn.textContent = 'Save profile';
@@ -2557,75 +2639,75 @@
             const closed = job.status === 'Closed';
 
             return `
-                            <article class="ed-job">
+                    <article class="ed-job">
 
-                                <div class="ed-job-main">
-                                    <div class="ed-job-icon">💼</div>
+                        <div class="ed-job-main">
+                            <div class="ed-job-icon">💼</div>
 
-                                    <div class="ed-job-copy">
-                                        <h3>${escapeHTML(job.jobTitle)}</h3>
-                                        <p>
-                                            ${escapeHTML(job.companyName)}
-                                            ·
-                                            ${escapeHTML(job.location || 'Location not specified')}
-                                        </p>
-                                    </div>
-                                </div>
+                            <div class="ed-job-copy">
+                                <h3>${escapeHTML(job.jobTitle)}</h3>
+                                <p>
+                                    ${escapeHTML(job.companyName)}
+                                    ·
+                                    ${escapeHTML(job.location || 'Location not specified')}
+                                </p>
+                            </div>
+                        </div>
 
-                                <div class="ed-job-meta">
+                        <div class="ed-job-meta">
 
-                                    <div class="ed-meta">
-                                        <span>Posted</span>
-                                        <strong>${dateLabel(job.postedAt)}</strong>
-                                    </div>
+                            <div class="ed-meta">
+                                <span>Posted</span>
+                                <strong>${dateLabel(job.postedAt)}</strong>
+                            </div>
 
-                                    <div class="ed-meta">
-                                        <span>Applicants</span>
-                                        <strong>${Number(job.applicants) || 0}</strong>
-                                    </div>
+                            <div class="ed-meta">
+                                <span>Applicants</span>
+                                <strong>${Number(job.applicants) || 0}</strong>
+                            </div>
 
-                                    <div class="ed-meta">
-                                        <span>Status</span>
-                                        <strong class="ed-status ${closed ? 'closed' : ''}">
-                                            ${closed ? 'Closed' : 'Active'}
-                                        </strong>
-                                    </div>
+                            <div class="ed-meta">
+                                <span>Status</span>
+                                <strong class="ed-status ${closed ? 'closed' : ''}">
+                                    ${closed ? 'Closed' : 'Active'}
+                                </strong>
+                            </div>
 
-                                </div>
+                        </div>
 
-                                <div class="ed-actions">
+                        <div class="ed-actions">
 
-                                    <button class="btn"
-                                            type="button"
-                                            data-action="applicants"
-                                            data-id="${escapeHTML(job.id)}">
-                                        View All Applicants
-                                    </button>
+                            <button class="btn"
+                                    type="button"
+                                    data-action="applicants"
+                                    data-id="${escapeHTML(job.id)}">
+                                View All Applicants
+                            </button>
 
-                                    <button class="ed-btn"
-                                            type="button"
-                                            data-action="edit"
-                                            data-id="${escapeHTML(job.id)}">
-                                        Edit
-                                    </button>
+                            <button class="ed-btn"
+                                    type="button"
+                                    data-action="edit"
+                                    data-id="${escapeHTML(job.id)}">
+                                Edit
+                            </button>
 
-                                    <button class="ed-btn"
-                                            type="button"
-                                            data-action="toggle"
-                                            data-id="${escapeHTML(job.id)}">
-                                        ${closed ? 'Reopen' : 'Close'}
-                                    </button>
+                            <button class="ed-btn"
+                                    type="button"
+                                    data-action="toggle"
+                                    data-id="${escapeHTML(job.id)}">
+                                ${closed ? 'Reopen' : 'Close'}
+                            </button>
 
-                                    <button class="ed-btn danger"
-                                            type="button"
-                                            data-action="delete"
-                                            data-id="${escapeHTML(job.id)}">
-                                        Delete
-                                    </button>
+                            <button class="ed-btn danger"
+                                    type="button"
+                                    data-action="delete"
+                                    data-id="${escapeHTML(job.id)}">
+                                Delete
+                            </button>
 
-                                </div>
-                            </article>
-                        `;
+                        </div>
+                    </article>
+                `;
         }
 
         // Render jobs and statistics
@@ -2649,11 +2731,11 @@
             $('postedJobs').innerHTML = filtered.length
                 ? filtered.map(jobCard).join('')
                 : `
-                                <div class="ed-empty">
-                                    <strong>No jobs found</strong>
-                                    Try another search or post a new job.
-                                </div>
-                            `;
+                        <div class="ed-empty">
+                            <strong>No jobs found</strong>
+                            Try another search or post a new job.
+                        </div>
+                    `;
 
             // Overview tab is hidden for now, so #recentJobs may not exist.
             const recentBox = $('recentJobs');
@@ -2669,11 +2751,11 @@
                 recentBox.innerHTML = recent.length
                     ? recent.map(jobCard).join('')
                     : `
-                                <div class="ed-empty">
-                                    <strong>No jobs posted yet</strong>
-                                    Create your first job listing to get started.
-                                </div>
-                            `;
+                            <div class="ed-empty">
+                                <strong>No jobs posted yet</strong>
+                                Create your first job listing to get started.
+                            </div>
+                        `;
             }
 
             const activeJobs = jobs.filter(
@@ -2697,13 +2779,13 @@
         // Load posted jobs from database
         async function loadJobs() {
             $('postedJobs').innerHTML = `
-                            <div class="ed-empty">Loading your jobs...</div>
-                        `;
+                    <div class="ed-empty">Loading your jobs...</div>
+                `;
 
             if ($('recentJobs')) {
                 $('recentJobs').innerHTML = `
-                            <div class="ed-empty">Loading your jobs...</div>
-                        `;
+                        <div class="ed-empty">Loading your jobs...</div>
+                    `;
             }
 
             try {
@@ -2716,18 +2798,18 @@
                 console.error('Loading jobs failed:', error);
 
                 $('postedJobs').innerHTML = `
-                                <div class="ed-empty">
-                                    <strong>Unable to load jobs</strong>
-                                    ${escapeHTML(error.message)}
-                                </div>
-                            `;
+                        <div class="ed-empty">
+                            <strong>Unable to load jobs</strong>
+                            ${escapeHTML(error.message)}
+                        </div>
+                    `;
 
                 if ($('recentJobs')) {
                     $('recentJobs').innerHTML = `
-                                <div class="ed-empty">
-                                    <strong>Unable to load recent jobs</strong>
-                                </div>
-                            `;
+                            <div class="ed-empty">
+                                <strong>Unable to load recent jobs</strong>
+                            </div>
+                        `;
                 }
             }
         }
@@ -2763,56 +2845,56 @@
             const statusClass = getApplicationStatusClass(status);
 
             return `
-                            <article class="ed-job">
+                    <article class="ed-job">
 
-                                <div class="ed-job-main">
-                                    <div class="ed-job-icon">💼</div>
+                        <div class="ed-job-main">
+                            <div class="ed-job-icon">💼</div>
 
-                                    <div class="ed-job-copy">
-                                        <h3>${escapeHTML(application.jobTitle || 'Untitled Job')}</h3>
+                            <div class="ed-job-copy">
+                                <h3>${escapeHTML(application.jobTitle || 'Untitled Job')}</h3>
 
-                                        <p>
-                                            ${escapeHTML(application.companyName || 'Company not available')}
-                                            ·
-                                            ${escapeHTML(application.location || 'Location not specified')}
-                                        </p>
-                                    </div>
-                                </div>
+                                <p>
+                                    ${escapeHTML(application.companyName || 'Company not available')}
+                                    ·
+                                    ${escapeHTML(application.location || 'Location not specified')}
+                                </p>
+                            </div>
+                        </div>
 
-                                <div class="ed-job-meta">
+                        <div class="ed-job-meta">
 
-                                    <div class="ed-meta">
-                                        <span>Employment</span>
-                                        <strong>
-                                            ${escapeHTML(application.employmentType || 'Not specified')}
-                                        </strong>
-                                    </div>
+                            <div class="ed-meta">
+                                <span>Employment</span>
+                                <strong>
+                                    ${escapeHTML(application.employmentType || 'Not specified')}
+                                </strong>
+                            </div>
 
-                                    <div class="ed-meta">
-                                        <span>Workplace</span>
-                                        <strong>
-                                            ${escapeHTML(application.workplace || 'Not specified')}
-                                        </strong>
-                                    </div>
+                            <div class="ed-meta">
+                                <span>Workplace</span>
+                                <strong>
+                                    ${escapeHTML(application.workplace || 'Not specified')}
+                                </strong>
+                            </div>
 
-                                    <div class="ed-meta">
-                                        <span>Applied on</span>
-                                        <strong>
-                                            ${escapeHTML(applicationDateLabel(application.appliedAt))}
-                                        </strong>
-                                    </div>
+                            <div class="ed-meta">
+                                <span>Applied on</span>
+                                <strong>
+                                    ${escapeHTML(applicationDateLabel(application.appliedAt))}
+                                </strong>
+                            </div>
 
-                                    <div class="ed-meta">
-                                        <span>Status</span>
-                                        <strong class="ed-status ${statusClass}">
-                                            ${escapeHTML(status)}
-                                        </strong>
-                                    </div>
+                            <div class="ed-meta">
+                                <span>Status</span>
+                                <strong class="ed-status ${statusClass}">
+                                    ${escapeHTML(status)}
+                                </strong>
+                            </div>
 
-                                </div>
+                        </div>
 
-                            </article>
-                        `;
+                    </article>
+                `;
         }
 
         // Load applications belonging to the logged-in user
@@ -2822,8 +2904,8 @@
             if (!container) return;
 
             container.innerHTML = `
-                            <div class="ed-empty">Loading your applications...</div>
-                        `;
+                    <div class="ed-empty">Loading your applications...</div>
+                `;
 
             try {
                 const result = await apiRequest(API.myApplications);
@@ -2835,12 +2917,12 @@
 
                 if (applications.length === 0) {
                     container.innerHTML = `
-                                    <div class="ed-empty">
-                                        <strong>No applications found</strong>
-                                        You have not applied for any jobs yet.
-                                        Jobs you apply for will appear here.
-                                    </div>
-                                `;
+                            <div class="ed-empty">
+                                <strong>No applications found</strong>
+                                You have not applied for any jobs yet.
+                                Jobs you apply for will appear here.
+                            </div>
+                        `;
                     return;
                 }
 
@@ -2854,17 +2936,17 @@
                 console.error('Loading applications failed:', error);
 
                 container.innerHTML = `
-                                <div class="ed-empty">
-                                    <strong>Unable to load applications</strong>
-                                    ${escapeHTML(error.message)}
-                                    <br><br>
-                                    <button type="button"
-                                            class="ed-btn primary"
-                                            id="retryApplicationsBtn">
-                                        Try again
-                                    </button>
-                                </div>
-                            `;
+                        <div class="ed-empty">
+                            <strong>Unable to load applications</strong>
+                            ${escapeHTML(error.message)}
+                            <br><br>
+                            <button type="button"
+                                    class="ed-btn primary"
+                                    id="retryApplicationsBtn">
+                                Try again
+                            </button>
+                        </div>
+                    `;
             }
         }
 
@@ -3193,13 +3275,12 @@
 
                 $('view-posted').scrollIntoView({
                     behavior: 'smooth',
-                block: 'start'
+                    block: 'start'
                 });
 
-        } catch (error) {
-            console.error('Saving job failed:', error);
-            showMessage(error.message, 'error');
-
+            } catch (error) {
+                console.error('Saving job failed:', error);
+                showMessage(error.message, 'error');
 
             } finally {
                 isSaving = false;
@@ -3214,16 +3295,36 @@
 
         // ==========================================
         // INITIALIZE DASHBOARD
-        // ==========================================
+    // ==========================================
 
-        readCompanyInformation();
-        fillCompanyInformationForm();
-        updatePreview();
+    readCompanyInformation();
+    fillCompanyInformationForm();
+    updatePreview();
 
         loadJobs();
 
         // Load applications belonging to the logged-in candidate
         loadAppliedJobs();
+
+        // Open the section requested by the menu:
+        // ?view=posted | applied | post | profile | company
+        (function openRequestedView() {
+            const allowed = ['posted', 'applied', 'post', 'profile', 'company'];
+            const requested = new URLSearchParams(window.location.search).get('view');
+
+            if (!requested || !allowed.includes(requested)) return;
+
+            if (requested === 'post') {
+                resetForm();
+            }
+
+            setView(requested);
+
+            const panel = $('dashboardPanel');
+            if (panel) {
+                panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        })();
 
     })();
 </script>

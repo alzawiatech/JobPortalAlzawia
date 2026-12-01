@@ -1,12 +1,14 @@
-﻿
-using DubaiJobs.Models;
+﻿using DubaiJobs.Models;
 using DubaiJobs.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
 
 namespace DubaiJobs.Controllers
@@ -24,9 +26,14 @@ namespace DubaiJobs.Controllers
             _context = context;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            return View();
+            var jobs = await _context.PostJobs
+                .AsNoTracking()
+                .OrderByDescending(j => j.PostedAt)
+                .ToListAsync();
+
+            return View(jobs);
         }
 
         public IActionResult Privacy()
@@ -49,18 +56,42 @@ namespace DubaiJobs.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> BrowsJobs()
         {
-            // Retrieve ALL jobs from database
+            // Retrieve all jobs from the database
             var jobs = await _context.PostJobs
                 .AsNoTracking()
                 .OrderByDescending(j => j.PostedAt)
                 .ToListAsync();
 
+            // Get the currently logged-in user's ID
+            var userId = User.FindFirst(
+                ClaimTypes.NameIdentifier)?.Value;
+
+            // Store IDs of jobs already applied for
+            var appliedJobIds = new HashSet<int>();
+
+            if (!string.IsNullOrEmpty(userId))
+            {
+                var appliedIds = await _context.JobApplications
+                    .AsNoTracking()
+                    .Where(a => a.ApplicantId == userId)
+                    .Select(a => a.JobId)
+                    .ToListAsync();
+
+                appliedJobIds = new HashSet<int>(appliedIds);
+            }
+
+            // Pass applied job IDs to the Browse Jobs view
+            ViewBag.AppliedJobIds = appliedJobIds;
+
+            // Total jobs count
+            ViewBag.TotalJobs = jobs.Count;
+
             // Debug information
             _logger.LogInformation(
-                "Browse Jobs: {JobCount} jobs retrieved from database",
-                jobs.Count);
-
-            ViewBag.TotalJobs = jobs.Count;
+                "Browse Jobs: {JobCount} jobs retrieved. User: {UserId}, Applied jobs: {AppliedCount}",
+                jobs.Count,
+                userId ?? "Anonymous",
+                appliedJobIds.Count);
 
             return View(jobs);
         }
@@ -78,7 +109,6 @@ namespace DubaiJobs.Controllers
             });
         }
 
-
         [HttpGet]
         public IActionResult Applicants(int id)
         {
@@ -86,6 +116,9 @@ namespace DubaiJobs.Controllers
             return View("~/Views/Home/Applicants.cshtml");
         }
 
-
+        public IActionResult AutoApply()
+        {
+            return View();
+        }
     }
 }

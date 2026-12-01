@@ -540,3 +540,28 @@
     renderJobs();
 
 });
+
+
+// Apply search coming from the Home page (?keyword=...&location=...&category=...)
+document.addEventListener("DOMContentLoaded", function () {
+    const params = new URLSearchParams(window.location.search);
+    const keyword = params.get("keyword") || "";
+    const location = params.get("location") || "";
+    const category = params.get("category") || "";
+
+    if (!keyword && !location && !category) return;
+
+    const keywordInput = document.getElementById("keywordSearch");
+    const locationInput = document.getElementById("locationSearch");
+    const categoryInput = document.getElementById("categoryFilter");
+
+    if (keywordInput) keywordInput.value = keyword;
+    if (locationInput) locationInput.value = location;
+    if (categoryInput) categoryInput.value = category;
+
+    // Run the same logic the page uses when the user searches manually
+    const searchBtn = document.getElementById("searchButton");
+    const applyBtn = document.getElementById("applyFilters");
+    if (category && applyBtn) applyBtn.click();
+    else if (searchBtn) searchBtn.click();
+});

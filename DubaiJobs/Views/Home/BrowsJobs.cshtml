@@ -2,16 +2,95 @@
 
 @using System
 @using System.Linq
+@using System.Collections.Generic
 
 @{
     ViewData["Title"] = "Browse Jobs";
+
     var jobs = Model ?? Enumerable.Empty<DubaiJobs.Models.PostJobs>();
     var jobList = jobs.ToList();
+
+    // Job IDs already applied for by the logged-in user.
+    var appliedJobIds = ViewBag.AppliedJobIds as HashSet<int>
+                        ?? new HashSet<int>();
 }
 
 @section Styles {
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@@400;500;600;700;800&display=swap" />
     <link rel="stylesheet" href="~/css/browse-jobs.css" asp-append-version="true" />
+
+    <style>
+        /* Font only. Colours and design come from browse-jobs.css */
+        .browse-hero, .browse-hero *:not(i),
+        .browse-section, .browse-section *:not(i),
+        .mobile-detail-overlay, .mobile-detail-overlay *:not(i) {
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif !important;
+        }
+
+        .already-applied-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            background: #ecfdf5 !important;
+            color: #15803d !important;
+            border: 1px solid #bbf7d0 !important;
+            border-radius: 8px;
+            padding: 12px 20px;
+            font-weight: 600;
+            cursor: not-allowed !important;
+            opacity: 1 !important;
+            text-decoration: none !important;
+            pointer-events: none;
+        }
+
+            .already-applied-btn i {
+                font-size: 16px;
+            }
+
+        /* Skill tags: soft blue */
+        .tag-skill {
+            background: #eff6ff !important;
+            color: #1d4ed8 !important;
+            border: 1px solid #bfdbfe !important;
+        }
+
+        /* Scroll fix: the details panel stays on screen on desktop */
+        @@media (min-width: 992px) {
+            html, body {
+                overflow-x: clip !important;
+            }
+                /* A parent with hidden/auto overflow stops "sticky" from working */
+                body .browse-section,
+                body .browse-section .browse-container,
+                body .browse-section .browse-layout {
+                    overflow: visible !important;
+                }
+
+                    body .browse-section .job-detail-panel {
+                        position: -webkit-sticky !important;
+                        position: sticky !important;
+                        /* Fixed navbar: use its height + 16px. Otherwise 16px. */
+                        top: 90px !important;
+                        align-self: start !important;
+                        height: auto !important;
+                        min-height: 0 !important;
+                        max-height: calc(100vh - 106px) !important;
+                        overflow-x: hidden !important;
+                        overflow-y: auto !important;
+                        overscroll-behavior: contain;
+                    }
+                    /* Only the panel scrolls, so there are no double scrollbars */
+                    body .browse-section #detailContent {
+                        height: auto !important;
+                        max-height: none !important;
+                        overflow: visible !important;
+                    }
+        }
+    </style>
 }
 
 <section class="browse-hero">
@@ -161,6 +240,9 @@
                                     .Take(2)
                                     .Select(x => x.Substring(0, 1).ToUpper()));
 
+                            // Check whether the current user applied for this job.
+                            var hasApplied = appliedJobIds.Contains(job.Id);
+
                             <article class="job-item"
                                      data-id="@job.Id"
                                      data-title="@job.JobTitle"
@@ -265,6 +347,7 @@
 
                                 <!-- JOB DETAILS TEMPLATE -->
                                 <template class="job-details-template">
+
                                     <div class="detail-header-card">
                                         <div class="detail-company">
                                             <div class="job-company-logo">
@@ -318,10 +401,22 @@
                                                 </div>
                                             </div>
 
-                                            <a class="detail-apply-btn top-apply"
-                                               href="@Url.Action("Apply", "ApplyJob", new { jobId = job.Id })">
-                                                Apply Now <i class="bi bi-box-arrow-up-right"></i>
-                                            </a>
+                                            @if (hasApplied)
+                                            {
+                                                <button type="button"
+                                                        class="detail-apply-btn top-apply already-applied-btn"
+                                                        disabled>
+                                                    <i class="bi bi-check-circle-fill"></i>
+                                                    Already Applied
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <a class="detail-apply-btn top-apply"
+                                                   href="@Url.Action("Apply", "ApplyJob", new { jobId = job.Id })">
+                                                    Apply Now <i class="bi bi-box-arrow-up-right"></i>
+                                                </a>
+                                            }
                                         </div>
                                     </div>
 
@@ -365,15 +460,37 @@
 
                                     <div class="detail-apply-area">
                                         <div>
-                                            <strong>Ready to take the next step?</strong>
-                                            <p>Submit your application directly to @job.CompanyName.</p>
+                                            <strong>
+                                                @(hasApplied
+                                                    ? "You have already applied for this job!"
+                                                    : "Ready to take the next step?")
+                                            </strong>
+
+                                            <p>
+                                                @(hasApplied
+                                                    ? "Your application has already been submitted to this employer."
+                                                    : $"Submit your application directly to {job.CompanyName}.")
+                                            </p>
                                         </div>
 
-                                        <a class="detail-apply-btn"
-                                           href="@Url.Action("Apply", "ApplyJob", new { jobId = job.Id })">
-                                            Apply Now <i class="bi bi-arrow-right"></i>
-                                        </a>
+                                        @if (hasApplied)
+                                        {
+                                            <button type="button"
+                                                    class="detail-apply-btn already-applied-btn"
+                                                    disabled>
+                                                <i class="bi bi-check-circle-fill"></i>
+                                                Already Applied
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <a class="detail-apply-btn"
+                                               href="@Url.Action("Apply", "ApplyJob", new { jobId = job.Id })">
+                                                Apply Now <i class="bi bi-arrow-right"></i>
+                                            </a>
+                                        }
                                     </div>
+
                                 </template>
                             </article>
                         }
@@ -397,6 +514,7 @@
                 <!-- PAGINATION -->
                 <nav class="job-pagination" id="jobPagination"
                      aria-label="Job listing pages">
+
                     <button type="button" id="prevPage" class="page-btn">
                         <i class="bi bi-chevron-left"></i> Previous
                     </button>
@@ -413,11 +531,14 @@
 
             <!-- DESKTOP DETAILS PANEL -->
             <aside class="job-detail-panel" id="jobDetailPanel">
+
                 <div class="detail-placeholder" id="detailPlaceholder">
                     <div class="empty-icon">
                         <i class="bi bi-file-earmark-text"></i>
                     </div>
+
                     <h3>Select a job to view details</h3>
+
                     <p>
                         Click on any job listing to read the full role description,
                         requirements, and application details.
@@ -433,13 +554,29 @@
 
 <!-- MOBILE JOB DETAILS -->
 <div class="mobile-detail-overlay" id="mobileDetailOverlay">
+
     <div class="mobile-detail-header">
         <strong>Job Details</strong>
+
         <button type="button" id="closeJobDetails" aria-label="Close details">
             <i class="bi bi-x-lg"></i>
         </button>
     </div>
+
     <div id="mobileDetailContent"></div>
 </div>
 
 <script src="~/js/browse-jobs.js" asp-append-version="true"></script>
+
+<!-- Scroll helper: shows each newly selected job from the top -->
+<script>
+    (function () {
+        var panel = document.getElementById('jobDetailPanel');
+        var content = document.getElementById('detailContent');
+        if (!panel || !content) return;
+
+        new MutationObserver(function () {
+            panel.scrollTop = 0;
+        }).observe(content, { childList: true });
+    })();
+</script>
