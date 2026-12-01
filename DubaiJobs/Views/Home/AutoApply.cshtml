@@ -979,6 +979,241 @@
             margin-bottom: 12px;
         }
 
+        /* Checkout steps and country selection */
+        .aa-modal {
+            max-width: 640px;
+        }
+
+        .aa-step[hidden] {
+            display: none;
+        }
+
+        .aa-select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font: inherit;
+            background: #fff;
+        }
+
+        .aa-count {
+            font-size: 13px;
+            font-weight: 700;
+            color: #1d4ed8;
+            margin: 12px 0 8px;
+        }
+
+        .aa-region {
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            padding: 12px;
+            margin: 0 0 10px;
+        }
+
+        .aa-region-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            font-weight: 800;
+            font-size: 14px;
+            color: #14243d;
+        }
+
+        .aa-region-all {
+            border: 0;
+            background: #edf3ff;
+            color: #315a9b;
+            border-radius: 999px;
+            padding: 5px 11px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .aa-region-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill,minmax(160px,1fr));
+            gap: 8px;
+        }
+
+        .aa-check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 9px 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 0;
+        }
+
+            .aa-check img {
+                width: 24px;
+                height: 17px;
+                border-radius: 3px;
+                object-fit: cover;
+            }
+
+            .aa-check input {
+                accent-color: #2563eb;
+                width: 16px;
+                height: 16px;
+                flex: none;
+            }
+
+            .aa-check:has(input:checked) {
+                border-color: #2563eb;
+                background: #eff6ff;
+            }
+
+            .aa-check:has(input:disabled) {
+                opacity: .45;
+                cursor: not-allowed;
+            }
+
+        .aa-back {
+            display: block;
+            margin: 10px auto 0;
+            border: 0;
+            background: none;
+            color: #475569;
+            cursor: pointer;
+            font: inherit;
+            text-decoration: underline;
+        }
+
+        .aa-modal .aa-help {
+            display: block;
+            text-align: center;
+            margin-top: 14px;
+            color: #15803d;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .aa-countries-cta {
+            text-align: center;
+            margin-top: 26px;
+        }
+
+        /* CV selection */
+        .aa-cv {
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            padding: 12px;
+            margin: 14px 0;
+        }
+
+        .aa-cv-title {
+            font-weight: 800;
+            font-size: 14px;
+            color: #14243d;
+            margin-bottom: 8px;
+        }
+
+        .aa-cv-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 11px;
+            margin-bottom: 8px;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            overflow-wrap: anywhere;
+        }
+
+            .aa-cv-option[hidden], .aa-upload[hidden], #aaViewCv[hidden] {
+                display: none;
+            }
+
+            .aa-cv-option:has(input:checked) {
+                border-color: #2563eb;
+                background: #eff6ff;
+            }
+
+            .aa-cv-option input {
+                accent-color: #2563eb;
+                margin-top: 3px;
+            }
+
+        #aaViewCv {
+            display: inline-block;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .aa-upload {
+            position: relative;
+            display: block;
+            border: 2px dashed #93c5fd;
+            border-radius: 12px;
+            padding: 18px;
+            text-align: center;
+            background: #f8fbff;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #1d4ed8;
+            overflow-wrap: anywhere;
+        }
+
+            .aa-upload:hover, .aa-upload:focus-within {
+                border-color: #2563eb;
+                background: #eff6ff;
+            }
+
+            .aa-upload input {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                opacity: 0;
+                cursor: pointer;
+                z-index: 2;
+            }
+
+        .aa-cv-hint {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 7px;
+        }
+
+        .aa-cv-error {
+            font-size: 13px;
+            color: #b42318;
+            margin-top: 6px;
+        }
+
+        /* Floating payment help button */
+        .aa-chat {
+            position: fixed;
+            right: 18px;
+            bottom: 90px;
+            z-index: 950;
+            background: #15803d;
+            color: #fff;
+            border-radius: 999px;
+            padding: 12px 18px;
+            font-weight: 700;
+            font-size: 14px;
+            text-decoration: none;
+            box-shadow: 0 10px 24px rgba(21,128,61,.35);
+        }
+
+            .aa-chat:hover {
+                background: #166534;
+                color: #fff;
+            }
+
         @@media (max-width:900px) {
             .aa-sticky {
                 display: flex;
@@ -1070,6 +1305,10 @@
                     </div>
                 </div>
             }
+        </div>
+
+        <div class="aa-countries-cta">
+            <button type="button" class="btn btn-primary aa-apply-now">Apply Now →</button>
         </div>
     </div>
 </section>
@@ -1174,7 +1413,7 @@
                 <div class="step-number">01</div>
                 <div class="step-icon">@Icon("card")</div>
                 <div class="step-title">Choose a Plan</div>
-                <p class="step-desc">Pick the plan that fits your goals and pay securely by UPI or card.</p>
+                <p class="step-desc">Pick a plan and your countries, then pay securely by UPI or card.</p>
             </div>
             <div class="step-card" data-aos="fade-up" data-aos-delay="100">
                 <div class="step-number">02</div>
@@ -1223,7 +1462,7 @@
                     <li>Weekly progress report by email</li>
                     <li>Email support</li>
                 </ul>
-                <button class="aa-buy" data-plan="Starter (1 Month)" data-price="299">Buy Now</button>
+                <button class="aa-buy" type="button" data-key="starter" data-plan="Starter (1 Month)" data-price="299">Buy Now</button>
             </div>
 
             <div class="aa-plan popular" data-aos="fade-up" data-aos-delay="100">
@@ -1239,7 +1478,7 @@
                     <li>Detailed weekly report</li>
                     <li>Priority email &amp; WhatsApp support</li>
                 </ul>
-                <button class="aa-buy" data-plan="Growth (3 Months)" data-price="799">Buy Now</button>
+                <button class="aa-buy" type="button" data-key="growth" data-plan="Growth (3 Months)" data-price="799">Buy Now</button>
             </div>
 
             <div class="aa-plan" data-aos="fade-up" data-aos-delay="200">
@@ -1255,7 +1494,7 @@
                     <li>Cover-letter templates per country</li>
                     <li>Priority support</li>
                 </ul>
-                <button class="aa-buy" data-plan="Global Pro (6 Months)" data-price="1399">Buy Now</button>
+                <button class="aa-buy" type="button" data-key="pro" data-plan="Global Pro (6 Months)" data-price="1399">Buy Now</button>
             </div>
         </div>
 
@@ -1278,7 +1517,7 @@
         </div>
         <div class="aa-faq" data-aos="fade-up">
             <details><summary>What does the technical and HR team do?</summary><p>Our HR team reviews your resume and our technical team tracks delivery and responses, so your applications are monitored from start to finish.</p></details>
-            <details><summary>How do I start after paying?</summary><p>Once we confirm your payment, we contact you by email to collect your resume and job preferences, then start sending.</p></details>
+            <details><summary>How do I start after paying?</summary><p>You choose your CV before paying. Once we confirm your payment, we contact you by email to collect your job preferences, then start sending.</p></details>
             <details><summary>Will the subscription renew automatically?</summary><p>No. Every plan is a one-time payment for the period shown. You decide whether to renew.</p></details>
             <details><summary>Can I change my target countries?</summary><p>Yes. Contact support and we will update your preferences within your plan's country limit.</p></details>
             <details><summary>Do you guarantee a job?</summary><p>No. We send your resume, monitor it and report the results, but hiring decisions are made by employers.</p></details>
@@ -1310,141 +1549,318 @@
     <a href="#plans">Buy Now</a>
 </div>
 
+<!-- Payment help chat -->
+<a class="aa-chat" href="https://wa.me/918281846914?text=Hi%2C%20I%20need%20help%20with%20an%20Auto%20Apply%20payment."
+   target="_blank" rel="noopener">💬 Payment Help</a>
+
 <!-- PAYMENT MODAL -->
 <div class="aa-overlay" id="aaOverlay" role="dialog" aria-modal="true" aria-labelledby="aaModalTitle">
     <div class="aa-modal">
         <button type="button" class="aa-close" id="aaClose" aria-label="Close">×</button>
-        <h3 id="aaModalTitle">Complete Your Purchase</h3>
+        <h3 id="aaModalTitle">Start Auto Apply</h3>
         <div class="aa-summary"><span id="aaPlanName">Plan</span><strong id="aaPlanPrice">₹0</strong></div>
 
-        @if (!isLoggedIn)
-        {
-            <div class="aa-info">
-                Tip: <a href="@loginUrl">Sign in</a> first so we can link the plan to your account. You can also continue as a guest.
+        <!-- STEP 1: plan and countries -->
+        <div class="aa-step" id="aaStep1">
+            <div class="aa-field">
+                <label for="aaPlanSelect">Plan</label>
+                <select id="aaPlanSelect" class="aa-select">
+                    <option value="starter" data-name="Starter (1 Month)" data-price="299" data-max="2">Starter – ₹299 (up to 2 countries)</option>
+                    <option value="growth" data-name="Growth (3 Months)" data-price="799" data-max="6">Growth – ₹799 (up to 6 countries)</option>
+                    <option value="pro" data-name="Global Pro (6 Months)" data-price="1399" data-max="24">Global Pro – ₹1,399 (all 24 countries)</option>
+                </select>
             </div>
-        }
 
-        <div class="aa-methods">
-            <button type="button" class="aa-method active" data-pane="upi">@Icon("phone", 18) UPI</button>
-            <button type="button" class="aa-method" data-pane="card">@Icon("card", 18) Card</button>
+            <div class="aa-count" id="aaCount" aria-live="polite"></div>
+
+            @foreach (var region in countries.GroupBy(c => c.Region))
+            {
+                <div class="aa-region" role="group" aria-label="@region.Key">
+                    <div class="aa-region-head">
+                        <span>@region.Key</span>
+                        <button type="button" class="aa-region-all">Select region</button>
+                    </div>
+                    <div class="aa-region-grid">
+                        @foreach (var c in region)
+                        {
+                            <label class="aa-check">
+                                <input type="checkbox" class="aa-country-check" value="@c.Name" />
+                                <img src="https://flagcdn.com/w80/@(c.Code).png" alt="" loading="lazy" />
+                                <span>@c.Name</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="aa-cv" role="group" aria-label="Select your CV">
+                <div class="aa-cv-title">Select the CV for Auto Apply *</div>
+
+                <label class="aa-cv-option" id="aaSavedOption" hidden>
+                    <input type="radio" name="aaCvChoice" value="saved" />
+                    <span>Use my saved CV: <span id="aaSavedName"></span></span>
+                </label>
+                <a id="aaViewCv" href="/ApplyJob/ViewMyResume" target="_blank" rel="noopener" hidden>View my saved CV</a>
+
+                <label class="aa-cv-option">
+                    <input type="radio" name="aaCvChoice" value="upload" checked />
+                    <span>Upload a new CV</span>
+                </label>
+
+                <div class="aa-upload" id="aaUploadBox">
+                    <input type="file" id="aaResume" accept=".pdf,.doc,.docx" aria-label="Upload your CV" />
+                    <span id="aaResumeName">📄 Click here to choose your CV</span>
+                </div>
+
+                <div class="aa-cv-hint">PDF, DOC or DOCX. Maximum 5 MB.</div>
+                <div class="aa-cv-error" id="aaCvError" role="alert"></div>
+            </div>
+
+            <button type="button" class="aa-submit" id="aaNext" disabled>Continue →</button>
         </div>
 
-        <div class="aa-pane active" id="pane-upi">
-            <div class="aa-upi-box">
-                <div style="font-size:13px;color:#475569;">Pay via any UPI app to</div>
-                <div class="aa-upi-num">+91 8714236354</div>
-                <button type="button" class="aa-copy" id="aaCopy">Copy number</button>
-            </div>
-            <ol class="aa-ol">
-                <li>Open Google Pay, PhonePe, Paytm or any UPI app.</li>
-                <li>Choose "Pay to phone number" and enter <strong>8714236354</strong>.</li>
-                <li>Pay exactly <strong id="aaPayAmt">₹0</strong>.</li>
-                <li>Enter your details and the UPI transaction ID (UTR) below.</li>
-            </ol>
-            <form id="aaUpiForm">
-                <div class="aa-field"><label>Full name</label><input type="text" name="name" required /></div>
-                <div class="aa-field"><label>Email</label><input type="email" name="email" required /></div>
-                <div class="aa-field"><label>WhatsApp / phone</label><input type="tel" name="phone" required /></div>
-                <div class="aa-field"><label>UPI transaction ID (UTR)</label><input type="text" name="utr" required minlength="8" /></div>
-                <button type="submit" class="aa-submit">I Have Paid – Confirm</button>
-            </form>
-        </div>
+        <!-- STEP 2: details and payment -->
+        <div class="aa-step" id="aaStep2" hidden>
+            @if (!isLoggedIn)
+            {
+                <div class="aa-info">
+                    Tip: <a href="@loginUrl">Sign in</a> first so we can link the plan to your account. You can also continue as a guest.
+                </div>
+            }
 
-        <div class="aa-pane" id="pane-card">
             <div class="aa-info">
-                For your security we never collect card numbers on this site. Enter your details and we will send you a
-                secure card payment link (credit/debit) for the amount shown.
+                <strong>Selected countries:</strong> <span id="aaChosen"></span><br />
+                <strong>CV:</strong> <span id="aaChosenCv"></span>
             </div>
-            <form id="aaCardForm">
-                <div class="aa-field"><label>Full name</label><input type="text" name="name" required /></div>
-                <div class="aa-field"><label>Email</label><input type="email" name="email" required /></div>
-                <div class="aa-field"><label>WhatsApp / phone</label><input type="tel" name="phone" required /></div>
-                <button type="submit" class="aa-submit">Request Card Payment Link</button>
+
+            <form id="aaPayForm">
+                @Html.AntiForgeryToken()
+                <div class="aa-field"><label for="aaName">Full name</label><input type="text" id="aaName" name="fullName" maxlength="100" autocomplete="name" required /></div>
+                <div class="aa-field"><label for="aaEmail">Email</label><input type="email" id="aaEmail" name="email" maxlength="254" autocomplete="email" required /></div>
+                <div class="aa-field"><label for="aaPhone">WhatsApp / phone</label><input type="tel" id="aaPhone" name="phone" maxlength="20" autocomplete="tel" placeholder="+91 98765 43210" required /></div>
+                <div class="aa-info">You will pay on PhonePe's secure page using UPI (QR code or UPI app) or a debit / credit card. The amount is filled in for you.</div>
+                <button type="submit" class="aa-submit" id="aaPayBtn">Pay Securely</button>
             </form>
+            <button type="button" class="aa-back" id="aaBack">← Change plan or countries</button>
         </div>
 
         <div class="aa-alert" id="aaAlert" role="alert"></div>
+
+        <a class="aa-help" href="https://wa.me/918281846914?text=Hi%2C%20I%20have%20an%20Auto%20Apply%20payment%20issue."
+           target="_blank" rel="noopener">💬 Payment problem? Chat with us on WhatsApp</a>
     </div>
 </div>
 
 @section Scripts {
     <script>
         (function () {
-            var ACCESS_KEY = '01cbd081-b532-4ac9-8219-9ef6098d09cc';
             var overlay = document.getElementById('aaOverlay');
             var alertBox = document.getElementById('aaAlert');
-            var current = { plan: '', price: 0 };
+            var planSelect = document.getElementById('aaPlanSelect');
+            var step1 = document.getElementById('aaStep1');
+            var step2 = document.getElementById('aaStep2');
+            var nextBtn = document.getElementById('aaNext');
+            var payForm = document.getElementById('aaPayForm');
+            var payBtn = document.getElementById('aaPayBtn');
+            var checks = Array.prototype.slice.call(document.querySelectorAll('.aa-country-check'));
 
             function inr(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
-            function showAlert(ok, text) {
+            function plan() { return planSelect.options[planSelect.selectedIndex].dataset; }
+            function chosen() { return checks.filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); }
+
+            var fileInput = document.getElementById('aaResume');
+            var fileLabel = document.getElementById('aaResumeName');
+            var cvError = document.getElementById('aaCvError');
+            var savedOption = document.getElementById('aaSavedOption');
+            var savedName = '';
+            var cvTouched = false;
+            var sending = false;
+
+            function cvChoice() { return document.querySelector('input[name="aaCvChoice"]:checked').value; }
+            function cvReady() { return cvChoice() === 'saved' ? !!savedName : fileInput.files.length > 0; }
+
+            function loadSavedCv() {
+                fetch('/AutoApply/SavedResume', { credentials: 'same-origin', cache: 'no-store' })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (d) {
+                        if (!d || !d.hasResume) return;
+                        savedName = d.fileName;
+                        document.getElementById('aaSavedName').textContent = savedName;
+                        savedOption.hidden = false;
+                        document.getElementById('aaViewCv').hidden = false;
+                        if (!cvTouched) savedOption.querySelector('input').checked = true;
+                        refresh();
+                    })
+                    .catch(function () { });
+            }
+
+            function showError(text) {
                 alertBox.style.display = 'block';
-                alertBox.style.background = ok ? '#ecfdf5' : '#fef2f2';
-                alertBox.style.color = ok ? '#065f46' : '#991b1b';
-                alertBox.style.border = '1px solid ' + (ok ? '#a7f3d0' : '#fecaca');
+                alertBox.style.background = '#fef2f2';
+                alertBox.style.color = '#991b1b';
+                alertBox.style.border = '1px solid #fecaca';
                 alertBox.textContent = text;
             }
-            function openModal(plan, price) {
-                current = { plan: plan, price: price };
-                document.getElementById('aaPlanName').textContent = plan;
-                document.getElementById('aaPlanPrice').textContent = inr(price);
-                document.getElementById('aaPayAmt').textContent = inr(price);
+
+            function showStep(n) {
+                step1.hidden = n !== 1;
+                step2.hidden = n !== 2;
                 alertBox.style.display = 'none';
+                if (n === 2) {
+                    document.getElementById('aaChosen').textContent = chosen().join(', ');
+                    document.getElementById('aaChosenCv').textContent =
+                        cvChoice() === 'saved' ? savedName : fileInput.files[0].name;
+                    payBtn.textContent = 'Pay ' + inr(plan().price) + ' Securely';
+                }
+            }
+
+            function refresh() {
+                var max = Number(plan().max);
+
+                // Moving to a smaller plan removes the extra selections.
+                checks.filter(function (c) { return c.checked; }).slice(max)
+                    .forEach(function (c) { c.checked = false; });
+
+                var count = chosen().length;
+                checks.forEach(function (c) { c.disabled = !c.checked && count >= max; });
+
+                document.getElementById('aaPlanName').textContent = plan().name;
+                document.getElementById('aaPlanPrice').textContent = inr(plan().price);
+                document.getElementById('aaCount').textContent =
+                    count + ' of ' + max + ' countries selected' +
+                    (count >= max && max < 24 ? ' (plan limit reached)' : '');
+                document.getElementById('aaUploadBox').hidden = cvChoice() !== 'upload';
+                nextBtn.disabled = count === 0 || !cvReady();
+
+                document.querySelectorAll('.aa-region').forEach(function (r) {
+                    var boxes = Array.prototype.slice.call(r.querySelectorAll('.aa-country-check'));
+                    var all = boxes.every(function (c) { return c.checked; });
+                    var button = r.querySelector('.aa-region-all');
+                    button.textContent = all ? 'Clear region' : 'Select region';
+                    button.hidden = max < boxes.length;
+                });
+            }
+
+            function openModal(key) {
+                if (key) planSelect.value = key;
+                refresh();
+                showStep(1);
                 overlay.classList.add('open');
                 document.body.style.overflow = 'hidden';
             }
             function closeModal() { overlay.classList.remove('open'); document.body.style.overflow = ''; }
 
             document.querySelectorAll('.aa-buy').forEach(function (b) {
-                b.addEventListener('click', function () { openModal(b.dataset.plan, parseInt(b.dataset.price, 10)); });
+                b.addEventListener('click', function () { openModal(b.dataset.key); });
+            });
+            document.querySelectorAll('.aa-apply-now').forEach(function (b) {
+                b.addEventListener('click', function () { openModal(); });
             });
             document.getElementById('aaClose').addEventListener('click', closeModal);
             overlay.addEventListener('click', function (e) { if (e.target === overlay) closeModal(); });
             document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
 
-            document.querySelectorAll('.aa-method').forEach(function (m) {
-                m.addEventListener('click', function () {
-                    document.querySelectorAll('.aa-method').forEach(function (x) { x.classList.remove('active'); });
-                    document.querySelectorAll('.aa-pane').forEach(function (x) { x.classList.remove('active'); });
-                    m.classList.add('active');
-                    document.getElementById('pane-' + m.dataset.pane).classList.add('active');
-                    alertBox.style.display = 'none';
+            planSelect.addEventListener('change', refresh);
+
+            document.querySelectorAll('input[name="aaCvChoice"]').forEach(function (radio) {
+                radio.addEventListener('change', function () { cvTouched = true; cvError.textContent = ''; refresh(); });
+            });
+
+            fileInput.addEventListener('change', function () {
+                cvTouched = true;
+                cvError.textContent = '';
+                var file = fileInput.files[0];
+
+                if (file && !/\.(pdf|doc|docx)$/i.test(file.name)) {
+                    cvError.textContent = 'Only PDF, DOC and DOCX files are allowed.';
+                    fileInput.value = '';
+                } else if (file && file.size > 5 * 1024 * 1024) {
+                    cvError.textContent = 'Your CV must not exceed 5 MB.';
+                    fileInput.value = '';
+                }
+
+                fileLabel.textContent = fileInput.files.length
+                    ? '✓ ' + fileInput.files[0].name
+                    : '📄 Click here to choose your CV';
+                refresh();
+            });
+            checks.forEach(function (c) { c.addEventListener('change', refresh); });
+
+            document.querySelectorAll('.aa-region-all').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    var boxes = Array.prototype.slice.call(button.closest('.aa-region').querySelectorAll('.aa-country-check'));
+                    var select = !boxes.every(function (c) { return c.checked; });
+                    var max = Number(plan().max);
+                    boxes.forEach(function (c) {
+                        if (!select) c.checked = false;
+                        else if (!c.checked && chosen().length < max) c.checked = true;
+                    });
+                    refresh();
                 });
             });
 
-            document.getElementById('aaCopy').addEventListener('click', function () {
-                var btn = this, num = '8714236354';
-                (navigator.clipboard ? navigator.clipboard.writeText(num) : Promise.reject())
-                    .then(function () { btn.textContent = 'Copied ✓'; })
-                    .catch(function () { btn.textContent = 'Number: ' + num; });
-                setTimeout(function () { btn.textContent = 'Copy number'; }, 2000);
+            nextBtn.addEventListener('click', function () { showStep(2); });
+            document.getElementById('aaBack').addEventListener('click', function () { showStep(1); });
+
+            payForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                if (sending) return;
+                if (!chosen().length || !cvReady()) { showStep(1); return; }
+                sending = true;
+                alertBox.style.display = 'none';
+                payBtn.disabled = true;
+                payBtn.textContent = 'Opening PhonePe...';
+
+                var token = payForm.querySelector('input[name="__RequestVerificationToken"]').value;
+
+                var body = new FormData();
+                body.append('__RequestVerificationToken', token);
+                body.append('planKey', planSelect.value);
+                chosen().forEach(function (c) { body.append('countries', c); });
+                body.append('fullName', payForm.elements.fullName.value.trim());
+                body.append('email', payForm.elements.email.value.trim());
+                body.append('phone', payForm.elements.phone.value.trim());
+                body.append('resumeChoice', cvChoice());
+                if (cvChoice() === 'upload') body.append('resume', fileInput.files[0]);
+
+                fetch('/AutoApply/CreateOrder', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'RequestVerificationToken': token },
+                    body: body
+                })
+                    .then(function (r) {
+                        return r.text().then(function (text) {
+                            var j = null;
+                            try { j = JSON.parse(text); } catch (ignore) { }
+                            if (r.ok && j && j.paymentUrl) {
+                                window.location.href = j.paymentUrl;
+                                return;
+                            }
+                            // The error number helps find the cause.
+                            throw new Error((j && (j.message || j.title)) ||
+                                'We could not start the payment (error ' + r.status + '). Please chat with us.');
+                        });
+                    })
+                    .catch(function (err) {
+                        showError(err && err.name === 'Error'
+                            ? err.message
+                            : 'Network error. Please check your connection and try again.');
+                        sending = false;
+                        payBtn.disabled = false;
+                        payBtn.textContent = 'Pay ' + inr(plan().price) + ' Securely';
+                    });
             });
 
-            function submitOrder(form, method) {
-                var btn = form.querySelector('button[type=submit]');
-                var original = btn.textContent;
-                btn.disabled = true; btn.textContent = 'Sending...';
-                var data = new FormData(form);
-                data.append('access_key', ACCESS_KEY);
-                data.append('subject', 'Auto Apply order – ' + current.plan + ' (' + method + ')');
-                data.append('from_name', 'DubaiJobs Auto Apply');
-                data.append('plan', current.plan);
-                data.append('amount', inr(current.price));
-                data.append('payment_method', method);
-                fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Accept': 'application/json' }, body: data })
-                    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-                    .then(function (res) {
-                        if (res.ok && res.j.success) {
-                            showAlert(true, method === 'UPI'
-                                ? 'Thank you! We received your payment details and will confirm your plan by email shortly.'
-                                : 'Thank you! We will email you a secure card payment link shortly.');
-                            form.reset();
-                        } else { showAlert(false, 'Sorry, something went wrong. Please try again.'); }
-                    })
-                    .catch(function () { showAlert(false, 'Network error. Please try again later.'); })
-                    .then(function () { btn.disabled = false; btn.textContent = original; });
-            }
-            document.getElementById('aaUpiForm').addEventListener('submit', function (e) { e.preventDefault(); submitOrder(this, 'UPI'); });
-            document.getElementById('aaCardForm').addEventListener('submit', function (e) { e.preventDefault(); submitOrder(this, 'Card'); });
+            // If the user presses Back on PhonePe's page, enable the button again.
+            window.addEventListener('pageshow', function () {
+                sending = false;
+                payBtn.disabled = false;
+                payBtn.textContent = 'Pay ' + inr(plan().price) + ' Securely';
+            });
+
+            refresh();
+            loadSavedCv();
         })();
     </script>
 }

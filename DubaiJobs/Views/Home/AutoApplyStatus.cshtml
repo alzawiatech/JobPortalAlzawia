@@ -1,0 +1,292 @@
+@model DubaiJobs.Models.AutoApplyOrder
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Auto Apply Status";
+
+    var paid = Model.PaymentStatus == "COMPLETED";
+    var failed = Model.PaymentStatus == "FAILED";
+    var steps = DubaiJobs.Models.AutoApplySteps.Names;
+
+    var chatUrl = "https://wa.me/918281846914?text=" + Uri.EscapeDataString(
+        $"Hi, I need help with an Auto Apply payment. Order: {Model.OrderCode}, Plan: {Model.PlanName}");
+}
+
+<style>
+    .st-page {
+        padding: calc(var(--nav-height, 72px) + 32px) 16px 64px;
+        background: #f8fafc;
+        min-height: 70vh;
+    }
+
+    .st-card {
+        max-width: 620px;
+        margin: 0 auto;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 22px;
+        padding: 32px 24px;
+        box-shadow: 0 16px 40px rgba(20,36,61,.07);
+    }
+
+    .st-icon {
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        margin: 0 auto 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 34px;
+        font-weight: 800;
+        background: #fff7ed;
+        color: #ea580c;
+    }
+
+        .st-icon.ok {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .st-icon.bad {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+    .st-card h1 {
+        text-align: center;
+        font-size: 1.5rem;
+        color: #14243d;
+    }
+
+    .st-sub {
+        text-align: center;
+        color: #64748b;
+    }
+
+    .st-info {
+        background: #f8fafc;
+        border-radius: 14px;
+        padding: 14px 16px;
+        margin: 20px 0;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+    }
+
+        .st-info div {
+            padding: 4px 0;
+            color: #334155;
+        }
+
+    .st-steps {
+        list-style: none;
+        padding: 0;
+        margin: 24px 0;
+    }
+
+        .st-steps li {
+            position: relative;
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            padding-bottom: 24px;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+            .st-steps li:last-child {
+                padding-bottom: 0;
+            }
+
+            .st-steps li:not(:last-child)::before {
+                content: "";
+                position: absolute;
+                left: 15px;
+                top: 32px;
+                bottom: 0;
+                width: 2px;
+                background: #e2e8f0;
+            }
+
+    .st-dot {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: 2px solid #cbd5e1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        flex: none;
+        background: #fff;
+    }
+
+    .st-steps li.done {
+        color: #14243d;
+    }
+
+        .st-steps li.done .st-dot {
+            background: #16a34a;
+            border-color: #16a34a;
+            color: #fff;
+        }
+
+        .st-steps li.done:not(:last-child)::before {
+            background: #16a34a;
+        }
+
+    .st-steps li.now {
+        color: #1d4ed8;
+    }
+
+        .st-steps li.now .st-dot {
+            border-color: #2563eb;
+            background: #eff6ff;
+            box-shadow: 0 0 0 5px rgba(37,99,235,.12);
+        }
+
+    .st-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-top: 22px;
+    }
+
+    .st-btn {
+        padding: 12px 20px;
+        border-radius: 12px;
+        font-weight: 700;
+        text-decoration: none;
+        border: 1px solid #cbd5e1;
+        color: #14243d;
+        background: #fff;
+    }
+
+        .st-btn.chat {
+            background: #15803d;
+            border-color: #15803d;
+            color: #fff;
+        }
+</style>
+
+<section class="st-page">
+    <div class="st-card" role="status">
+        @if (paid)
+        {
+            <div class="st-icon ok">✓</div>
+            <h1>Payment Successful!</h1>
+            <p class="st-sub">Thank you, @Model.FullName. We have received your payment.</p>
+        }
+        else if (failed)
+        {
+            <div class="st-icon bad">✕</div>
+            <h1>Payment Failed</h1>
+            <p class="st-sub">Your order is not confirmed. If money left your account, please chat with us before paying again.</p>
+        }
+        else
+        {
+            <div class="st-icon">…</div>
+            <h1>Waiting for Payment Confirmation</h1>
+            <p class="st-sub">This page updates automatically. Do not pay again if your money has already been debited.</p>
+        }
+
+        <div class="st-info">
+            <div><strong>Order ID:</strong> @Model.OrderCode</div>
+            <div><strong>Plan:</strong> @Model.PlanName</div>
+            <div><strong>Amount:</strong> ₹@Model.AmountInRupees.ToString("N0")</div>
+            <div><strong>Countries:</strong> @Model.Countries</div>
+            <div><strong>CV:</strong> @Model.ResumeOriginalFileName</div>
+            @if (paid && !string.IsNullOrEmpty(Model.PhonePeTransactionId))
+            {
+                <div><strong>Transaction ID:</strong> @Model.PhonePeTransactionId</div>
+            }
+        </div>
+
+        @if (paid)
+        {
+            <h2 style="font-size:1.05rem;color:#14243d;">Your application progress</h2>
+
+            <ol class="st-steps">
+                @for (var i = 0; i < steps.Length; i++)
+                {
+                    var done = i < Model.Stage || Model.Stage == steps.Length - 1;
+                    var now = !done && i == Model.Stage;
+
+                    <li class="@(done ? "done" : now ? "now" : "")" aria-current="@(now ? "step" : null)">
+                        <span class="st-dot">@(done ? "✓" : (i + 1).ToString())</span>
+                        <span>@steps[i]</span>
+                    </li>
+                }
+            </ol>
+
+            <p class="st-sub" style="font-size:13px;">Save this page's link to check your progress later. Keep it private.</p>
+        }
+
+        <div class="st-actions">
+            <a class="st-btn chat" href="@chatUrl" target="_blank" rel="noopener">💬 Payment help on WhatsApp</a>
+            <button type="button" class="st-btn" id="copyLink">Copy page link</button>
+            @if (failed)
+            {
+                <a class="st-btn" asp-controller="Home" asp-action="AutoApply" asp-fragment="plans">Try again</a>
+            }
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            var orderCode = @Json.Serialize(Model.OrderCode);
+            var shownStatus = @Json.Serialize(Model.PaymentStatus);
+            var shownStage = @Model.Stage;
+
+            document.getElementById('copyLink').addEventListener('click', function () {
+                var btn = this;
+                if (!navigator.clipboard) { btn.textContent = 'Copy it from the address bar'; return; }
+                navigator.clipboard.writeText(location.href)
+                    .then(function () { btn.textContent = 'Link copied ✓'; });
+            });
+
+            // Check often while payment is pending, then once a minute for progress.
+            if (shownStatus !== 'FAILED' && !(shownStatus === 'COMPLETED' && shownStage >= 5)) {
+                var timer = setInterval(function () {
+                    fetch('/AutoApply/StatusJson?orderCode=' + encodeURIComponent(orderCode), { cache: 'no-store' })
+                        .then(function (r) { return r.ok ? r.json() : null; })
+                        .then(function (d) {
+                            if (d && (d.paymentStatus !== shownStatus || d.stage !== shownStage)) {
+                                clearInterval(timer);
+                                location.reload();
+                            }
+                        })
+                        .catch(function () { });
+                }, shownStatus === 'PENDING' ? 5000 : 60000);
+            }
+
+            // Email alert to you after a confirmed payment (your existing Web3Forms key).
+            // The Manage page is the reliable record. Always check payments there.
+            if (shownStatus === 'COMPLETED') {
+                var key = 'aaMail_' + orderCode;
+                try { if (localStorage.getItem(key)) return; } catch (e) { }
+
+                var data = new FormData();
+                data.append('access_key', '01cbd081-b532-4ac9-8219-9ef6098d09cc');
+                data.append('subject', @Json.Serialize("Auto Apply paid order – " + Model.PlanName));
+                data.append('from_name', 'DubaiJobs Auto Apply');
+                data.append('order_id', orderCode);
+                data.append('name', @Json.Serialize(Model.FullName));
+                data.append('email', @Json.Serialize(Model.Email));
+                data.append('phone', @Json.Serialize(Model.Phone));
+                data.append('cv_file', @Json.Serialize(Model.ResumeOriginalFileName));
+                data.append('countries', @Json.Serialize(Model.Countries));
+                data.append('amount', '₹' + @Model.AmountInRupees);
+
+                fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Accept': 'application/json' }, body: data })
+                    .then(function (r) {
+                        if (r.ok) { try { localStorage.setItem(key, '1'); } catch (e) { } }
+                    })
+                    .catch(function () { });
+            }
+        })();
+    </script>
+}

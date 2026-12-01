@@ -1,0 +1,64 @@
+@model IEnumerable<DubaiJobs.Models.AutoApplyOrder>
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Auto Apply Orders";
+    var steps = DubaiJobs.Models.AutoApplySteps.Names;
+}
+
+<section style="padding: calc(var(--nav-height, 72px) + 32px) 16px 64px;">
+    <h1 style="font-size:1.5rem;">Auto Apply orders (latest 200)</h1>
+
+    <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:14px;" border="1" cellpadding="8">
+            <thead>
+                <tr><th>Date (UTC)</th><th>Candidate</th><th>Plan</th><th>Countries</th><th>CV</th><th>Payment</th><th>Progress</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var o in Model)
+                {
+                    <tr>
+                        <td>@o.CreatedAt.ToString("dd MMM yyyy HH:mm")</td>
+                        <td>@o.FullName<br />@o.Email<br />@o.Phone</td>
+                        <td>@o.PlanName<br />₹@o.AmountInRupees</td>
+                        <td>@o.Countries</td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(o.ResumePath))
+                            {
+                                <a asp-controller="AutoApply" asp-action="OrderResume" asp-route-id="@o.Id">Download CV</a>
+                                <br /><small>@o.ResumeOriginalFileName</small>
+                            }
+                        </td>
+                        <td>
+                            <strong>@o.PaymentStatus</strong><br />
+                            <small>@o.PaymentMode @o.PhonePeTransactionId</small><br />
+                            <small>@o.OrderCode</small>
+                            @if (o.PaymentStatus != "COMPLETED")
+                            {
+                                <form asp-controller="AutoApply" asp-action="Recheck" method="post">
+                                    <input type="hidden" name="id" value="@o.Id" />
+                                    <button type="submit">Re-check payment</button>
+                                </form>
+                            }
+                        </td>
+                        <td>
+                            @if (o.PaymentStatus == "COMPLETED")
+                            {
+                                <form asp-controller="AutoApply" asp-action="UpdateStage" method="post">
+                                    <input type="hidden" name="id" value="@o.Id" />
+                                    <select name="stage" aria-label="Current step">
+                                        @for (var i = 2; i < steps.Length; i++)
+                                        {
+                                            <option value="@i" selected="@(o.Stage == i)">@steps[i]</option>
+                                        }
+                                    </select>
+                                    <button type="submit">Update</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -1,5 +1,4 @@
-﻿
-using DubaiJobs.Models;
+﻿using DubaiJobs.Models;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,6 +21,9 @@ namespace DubaiJobs.Data
 
         // Saved candidate profiles
         public DbSet<CandidateProfile> CandidateProfiles { get; set; }
+
+        // Auto Apply orders and payments
+        public DbSet<AutoApplyOrder> AutoApplyOrders { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -90,6 +92,23 @@ namespace DubaiJobs.Data
             builder.Entity<CandidateProfile>()
                 .HasIndex(p => p.UserId)
                 .IsUnique();
+
+            // ---------------------------------
+            // Auto Apply Order configuration
+            // ---------------------------------
+
+            // Each order code must be unique
+            builder.Entity<AutoApplyOrder>()
+                .HasIndex(o => o.OrderCode)
+                .IsUnique();
+
+            builder.Entity<AutoApplyOrder>()
+                .Property(o => o.CreatedAt)
+                .HasColumnType("datetime(6)");
+
+            builder.Entity<AutoApplyOrder>()
+                .Property(o => o.PaidAt)
+                .HasColumnType("datetime(6)");
         }
     }
 }
