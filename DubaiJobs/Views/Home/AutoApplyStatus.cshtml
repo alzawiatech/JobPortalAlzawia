@@ -6,7 +6,17 @@
 
     var paid = Model.PaymentStatus == "COMPLETED";
     var failed = Model.PaymentStatus == "FAILED";
+    var verifying = Model.PaymentStatus == "VERIFYING";
+    var pending = Model.PaymentStatus == "PENDING";
     var steps = DubaiJobs.Models.AutoApplySteps.Names;
+
+    // Lets the customer send this page's link to their own WhatsApp so it is never lost.
+    var phoneDigits = new string((Model.Phone ?? "").Where(char.IsDigit).ToArray());
+    if (phoneDigits.Length == 10) phoneDigits = "91" + phoneDigits;
+    var pageUrl = Url.Action("Status", "AutoApply", new { orderCode = Model.OrderCode }, Context.Request.Scheme) ?? "";
+    var saveLinkUrl = "https://wa.me/" + phoneDigits + "?text=" + Uri.EscapeDataString(
+        "My DubaiJobs Auto Apply order status link: " + pageUrl);
+    var canReceipt = !failed;
 
     var chatUrl = "https://wa.me/918281846914?text=" + Uri.EscapeDataString(
         $"Hi, I need help with an Auto Apply payment. Order: {Model.OrderCode}, Plan: {Model.PlanName}");
@@ -163,6 +173,12 @@
         background: #fff;
     }
 
+        .st-btn.receipt {
+            background: #1d4ed8;
+            border-color: #1d4ed8;
+            color: #fff;
+        }
+
         .st-btn.chat {
             background: #15803d;
             border-color: #15803d;
@@ -184,11 +200,17 @@
             <h1>Payment Failed</h1>
             <p class="st-sub">Your order is not confirmed. If money left your account, please chat with us before paying again.</p>
         }
-        else
+        else if (verifying)
         {
             <div class="st-icon">…</div>
-            <h1>Waiting for Payment Confirmation</h1>
-            <p class="st-sub">This page updates automatically. Do not pay again if your money has already been debited.</p>
+            <h1>Verifying Your Payment</h1>
+            <p class="st-sub">We received your UPI transaction ID and are checking the payment. This page updates automatically. Do not pay again.</p>
+        }
+        else
+        {
+            <div class="st-icon">₹</div>
+            <h1>Complete Your Payment</h1>
+            <p class="st-sub">Your order is saved. Scan the QR code, pay the amount, then send us your UPI transaction ID.</p>
         }
 
         <div class="st-info">
@@ -197,11 +219,28 @@
             <div><strong>Amount:</strong> ₹@Model.AmountInRupees.ToString("N0")</div>
             <div><strong>Countries:</strong> @Model.Countries</div>
             <div><strong>CV:</strong> @Model.ResumeOriginalFileName</div>
-            @if (paid && !string.IsNullOrEmpty(Model.PhonePeTransactionId))
+            @if (!string.IsNullOrEmpty(Model.UpiReference))
             {
-                <div><strong>Transaction ID:</strong> @Model.PhonePeTransactionId</div>
+                <div><strong>UPI transaction ID:</strong> @Model.UpiReference</div>
             }
         </div>
+
+        @if (pending)
+        {
+            <div style="display:flex;flex-direction:column;align-items:center;text-align:center;margin:10px 0 18px;padding:16px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:16px;">
+                <img src="~/images/payment-qr.jpg" alt="PhonePe QR code. Scan to pay" style="display:block;margin:0 auto;width:100%;max-width:260px;height:auto;border-radius:12px;background:#fff;" />
+                <p style="margin:8px 0 0;color:#0f172a;">Pay exactly <strong>₹@Model.AmountInRupees.ToString("N0")</strong>. The QR has no amount, so type it in your UPI app.</p>
+            </div>
+
+            <form id="utrForm" style="margin-bottom:16px;">
+                @Html.AntiForgeryToken()
+                <label for="utr" style="display:block;font-weight:600;margin-bottom:6px;">UPI transaction ID / UTR</label>
+                <input id="utr" type="text" maxlength="40" autocomplete="off" placeholder="e.g. 412345678901"
+                       style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;" />
+                <button type="submit" class="st-btn chat" style="width:100%;margin-top:10px;cursor:pointer;">I have paid</button>
+                <p id="utrMsg" style="color:#b91c1c;font-size:13px;margin:8px 0 0;"></p>
+            </form>
+        }
 
         @if (paid)
         {
@@ -223,9 +262,26 @@
             <p class="st-sub" style="font-size:13px;">Save this page's link to check your progress later. Keep it private.</p>
         }
 
+        @if (!failed && !paid)
+        {
+            <p class="st-sub" style="font-size:13px;margin-top:18px;">
+                Save this page's link (use “Copy page link” or “Send link to my WhatsApp”).
+                If you lose it, use <a asp-controller="AutoApply" asp-action="Find">Find my order</a>.
+            </p>
+        }
+
         <div class="st-actions">
             <a class="st-btn chat" href="@chatUrl" target="_blank" rel="noopener">💬 Payment help on WhatsApp</a>
             <button type="button" class="st-btn" id="copyLink">Copy page link</button>
+            @if (phoneDigits.Length >= 10)
+            {
+                <a class="st-btn" href="@saveLinkUrl" target="_blank" rel="noopener">📲 Send link to my WhatsApp</a>
+            }
+            @if (canReceipt)
+            {
+                <a class="st-btn receipt" asp-controller="AutoApply" asp-action="Receipt"
+                   asp-route-orderCode="@Model.OrderCode" asp-route-print="1" target="_blank" rel="noopener">⬇ @(pending ? "Download order summary" : "Download receipt")</a>
+            }
             @if (failed)
             {
                 <a class="st-btn" asp-controller="Home" asp-action="AutoApply" asp-fragment="plans">Try again</a>
@@ -248,6 +304,28 @@
                     .then(function () { btn.textContent = 'Link copied ✓'; });
             });
 
+            var utrForm = document.getElementById('utrForm');
+            if (utrForm) {
+                utrForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    var msg = document.getElementById('utrMsg');
+                    var utr = document.getElementById('utr').value.trim();
+                    if (!/^[A-Za-z0-9]{8,40}$/.test(utr)) { msg.textContent = 'Enter the UPI transaction ID (UTR) from your payment receipt.'; return; }
+                    var token = utrForm.querySelector('input[name="__RequestVerificationToken"]').value;
+                    var body = new FormData();
+                    body.append('__RequestVerificationToken', token);
+                    body.append('orderCode', orderCode);
+                    body.append('upiReference', utr);
+                    fetch('/AutoApply/ConfirmPaid', { method: 'POST', credentials: 'same-origin', headers: { 'RequestVerificationToken': token, 'Accept': 'application/json' }, body: body })
+                        .then(function (r) { return r.json().catch(function () { return null; }); })
+                        .then(function (j) {
+                            if (j && j.statusUrl) { location.reload(); return; }
+                            msg.textContent = (j && j.message) || 'Could not save. Please try again.';
+                        })
+                        .catch(function () { msg.textContent = 'Network error. Please try again.'; });
+                });
+            }
+
             // Check often while payment is pending, then once a minute for progress.
             if (shownStatus !== 'FAILED' && !(shownStatus === 'COMPLETED' && shownStage >= 5)) {
                 var timer = setInterval(function () {
@@ -260,7 +338,7 @@
                             }
                         })
                         .catch(function () { });
-                }, shownStatus === 'PENDING' ? 5000 : 60000);
+                }, shownStatus === 'COMPLETED' ? 60000 : 15000);
             }
 
             // Email alert to you after a confirmed payment (your existing Web3Forms key).

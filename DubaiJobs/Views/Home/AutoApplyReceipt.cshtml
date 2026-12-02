@@ -1,0 +1,105 @@
+@model DubaiJobs.Models.AutoApplyOrder
+
+@{
+    Layout = null;
+
+    var paid = Model.PaymentStatus == "COMPLETED";
+    var autoPrint = ViewData["AutoPrint"] is bool b && b;
+    var pending = Model.PaymentStatus == "PENDING";
+    var title = paid ? "Payment Receipt" : pending ? "Order Summary" : "Payment Acknowledgement";
+    var shortId = Model.OrderCode.Length > 8 ? Model.OrderCode.Substring(Model.OrderCode.Length - 8).ToUpperInvariant() : Model.OrderCode;
+    var date = (paid && Model.PaidAt.HasValue ? Model.PaidAt.Value : Model.UpiSubmittedAt ?? Model.CreatedAt);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>@title - @Model.OrderCode</title>
+    <style>
+        :root { color-scheme: light; }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f1f5f9; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #0f172a; }
+        .toolbar { max-width: 720px; margin: 18px auto 0; padding: 0 16px; display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn { border: 0; background: #1d4ed8; color: #fff; padding: 11px 18px; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
+        .btn.light { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+        .sheet { max-width: 720px; margin: 14px auto 40px; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 32px 28px; }
+        .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #e2e8f0; padding-bottom: 16px; }
+        .brand { font-size: 1.25rem; font-weight: 800; }
+        .brand small { display: block; font-weight: 500; color: #64748b; font-size: 12px; margin-top: 2px; }
+        .badge { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; }
+        .badge.ok { background: #dcfce7; color: #15803d; }
+        .badge.wait { background: #fff7ed; color: #c2410c; }
+        h1 { font-size: 1.35rem; margin: 22px 0 4px; }
+        .sub { color: #64748b; font-size: 14px; margin: 0 0 18px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        td { padding: 10px 0; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+        td:first-child { width: 38%; color: #64748b; }
+        td:last-child { font-weight: 600; overflow-wrap: anywhere; }
+        .total td { border-bottom: 0; border-top: 2px solid #0f172a; font-size: 1.1rem; padding-top: 14px; }
+        .note { margin-top: 20px; font-size: 12px; color: #64748b; line-height: 1.5; }
+        @@media print {
+            body { background: #fff; }
+            .toolbar { display: none; }
+            .sheet { border: 0; margin: 0; max-width: none; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <button type="button" class="btn" onclick="window.print()">⬇ Download / Print (Save as PDF)</button>
+        <a class="btn light" asp-controller="AutoApply" asp-action="Status" asp-route-orderCode="@Model.OrderCode">← Back to order</a>
+    </div>
+
+    <div class="sheet">
+        <div class="head">
+            <div class="brand">DubaiJobs Auto Apply<small>Job application automation service</small></div>
+            <span class="badge @(paid ? "ok" : "wait")">@(paid ? "PAID" : pending ? "PAYMENT PENDING" : "VERIFICATION PENDING")</span>
+        </div>
+
+        <h1>@title</h1>
+        <p class="sub">
+            @if (paid)
+            {
+                <text>We have received your payment. Thank you, @Model.FullName.</text>
+            }
+            else if (pending)
+            {
+                <text>Your order is saved. Please pay and send your UPI transaction ID to complete it. This is not a payment receipt.</text>
+            }
+            else
+            {
+                <text>We received your UPI transaction ID. Your payment is being verified. This is not a final receipt.</text>
+            }
+        </p>
+
+        <table>
+            <tr><td>Order ID</td><td>@Model.OrderCode</td></tr>
+            <tr><td>Reference</td><td>#@shortId</td></tr>
+            <tr><td>Date (UTC)</td><td>@date.ToString("dd MMM yyyy, HH:mm")</td></tr>
+            <tr><td>Name</td><td>@Model.FullName</td></tr>
+            <tr><td>Email</td><td>@Model.Email</td></tr>
+            <tr><td>Phone</td><td>@Model.Phone</td></tr>
+            <tr><td>Plan</td><td>@Model.PlanName</td></tr>
+            <tr><td>Countries</td><td>@Model.Countries</td></tr>
+            <tr><td>CV</td><td>@Model.ResumeOriginalFileName</td></tr>
+            <tr><td>Payment method</td><td>@(Model.PaymentMode ?? "UPI")</td></tr>
+            @if (!string.IsNullOrEmpty(Model.UpiReference))
+            {
+                <tr><td>UPI transaction ID (UTR)</td><td>@Model.UpiReference</td></tr>
+            }
+            <tr class="total"><td>Amount</td><td>₹@Model.AmountInRupees.ToString("N0")</td></tr>
+        </table>
+
+        <p class="note">
+            Keep this page for your records. For any payment help, contact us on WhatsApp +91 82818 46914 and mention your Order ID.
+        </p>
+    </div>
+
+    @if (autoPrint)
+    {
+        <script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 400); });</script>
+    }
+</body>
+</html>

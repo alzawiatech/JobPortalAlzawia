@@ -7,7 +7,7 @@ namespace DubaiJobs.Models
     {
         public int Id { get; set; }
 
-        // Random and hard to guess. Also used as PhonePe's merchantOrderId.
+        // Random and hard to guess. Used in the customer's status link.
         [Required, MaxLength(63)]
         public string OrderCode { get; set; } = string.Empty;
 
@@ -37,7 +37,7 @@ namespace DubaiJobs.Models
         [MaxLength(255)]
         public string? ResumeOriginalFileName { get; set; }
 
-        // PENDING, COMPLETED or FAILED (set only from PhonePe's reply)
+        // PENDING (QR shown), VERIFYING (customer sent a UTR), COMPLETED or FAILED (set by you)
         [Required, MaxLength(20)]
         public string PaymentStatus { get; set; } = "PENDING";
 
@@ -46,6 +46,16 @@ namespace DubaiJobs.Models
 
         [MaxLength(40)]
         public string? PaymentMode { get; set; }
+
+        // UPI transaction ID (UTR) typed by the customer after paying by QR.
+        // Match it with the payment in your PhonePe app before you mark the order paid.
+        [MaxLength(40)]
+        public string? UpiReference { get; set; }
+
+        public DateTime? UpiSubmittedAt { get; set; }
+
+        // When the WhatsApp reminder (customer never sent the UTR) was sent.
+        public DateTime? ReminderSentAt { get; set; }
 
         // Index of the current tracker step. See AutoApplySteps.
         public int Stage { get; set; } = 1;

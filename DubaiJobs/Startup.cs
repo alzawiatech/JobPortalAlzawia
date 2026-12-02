@@ -1,4 +1,3 @@
-
 using DubaiJobs.Data;
 using DubaiJobs.Models;
 using Microsoft.AspNetCore.Builder;
@@ -24,8 +23,6 @@ namespace DubaiJobs
 
         public void ConfigureServices(IServiceCollection services)
         {
-
-         
             // Database Connection
             var connectionString =
                 Configuration.GetConnectionString("DefaultConnection");
@@ -57,6 +54,11 @@ namespace DubaiJobs
             services.AddControllersWithViews();
             services.AddRazorPages();
             services.AddTransient<IEmailSender, EmailSender>();
+
+            // Auto Apply: WhatsApp messages (order link, receipt) and the 10-minute reminder
+            services.AddHttpClient();
+            services.AddSingleton<WhatsAppService>();
+            services.AddHostedService<AutoApplyReminderService>();
         }
 
         public void Configure(

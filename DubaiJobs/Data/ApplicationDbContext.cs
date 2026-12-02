@@ -109,6 +109,14 @@ namespace DubaiJobs.Data
             builder.Entity<AutoApplyOrder>()
                 .Property(o => o.PaidAt)
                 .HasColumnType("datetime(6)");
+
+            builder.Entity<AutoApplyOrder>()
+                .Property(o => o.UpiSubmittedAt)
+                .HasColumnType("datetime(6)");
+
+            builder.Entity<AutoApplyOrder>()
+                .Property(o => o.ReminderSentAt)
+                .HasColumnType("datetime(6)");
         }
     }
 }

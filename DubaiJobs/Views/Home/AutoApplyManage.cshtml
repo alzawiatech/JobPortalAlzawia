@@ -9,10 +9,15 @@
 <section style="padding: calc(var(--nav-height, 72px) + 32px) 16px 64px;">
     <h1 style="font-size:1.5rem;">Auto Apply orders (latest 200)</h1>
 
+    @if (TempData["AaMessage"] is string aaMessage)
+    {
+        <div style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;padding:10px 14px;border-radius:10px;margin:10px 0;">@aaMessage</div>
+    }
+
     <div style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;font-size:14px;" border="1" cellpadding="8">
             <thead>
-                <tr><th>Date (UTC)</th><th>Candidate</th><th>Plan</th><th>Countries</th><th>CV</th><th>Payment</th><th>Progress</th></tr>
+                <tr><th>Date (UTC)</th><th>Candidate</th><th>Plan</th><th>Countries</th><th>CV</th><th>Payment (check UTR in your PhonePe app)</th><th>Progress</th></tr>
             </thead>
             <tbody>
                 @foreach (var o in Model)
@@ -31,14 +36,35 @@
                         </td>
                         <td>
                             <strong>@o.PaymentStatus</strong><br />
-                            <small>@o.PaymentMode @o.PhonePeTransactionId</small><br />
+                            <small>@o.PaymentMode</small><br />
+                            @if (!string.IsNullOrEmpty(o.UpiReference))
+                            {
+                                <small>UTR: <strong>@o.UpiReference</strong></small><br />
+                            }
                             <small>@o.OrderCode</small>
+                            @if (o.PaymentStatus != "FAILED")
+                            {
+                                <form asp-controller="AutoApply" asp-action="ResendWhatsApp" method="post" style="margin-top:6px;">
+                                    <input type="hidden" name="id" value="@o.Id" />
+                                    <button type="submit">Resend WhatsApp</button>
+                                </form>
+                            }
                             @if (o.PaymentStatus != "COMPLETED")
                             {
-                                <form asp-controller="AutoApply" asp-action="Recheck" method="post">
-                                    <input type="hidden" name="id" value="@o.Id" />
-                                    <button type="submit">Re-check payment</button>
-                                </form>
+                                <div style="display:flex;gap:6px;margin-top:6px;">
+                                    <form asp-controller="AutoApply" asp-action="MarkPaid" method="post"
+                                          onsubmit="return confirm('Confirm that the money has arrived in your account?');">
+                                        <input type="hidden" name="id" value="@o.Id" />
+                                        <button type="submit">Mark as paid</button>
+                                    </form>
+                                    @if (o.PaymentStatus != "FAILED")
+                                    {
+                                        <form asp-controller="AutoApply" asp-action="MarkFailed" method="post">
+                                            <input type="hidden" name="id" value="@o.Id" />
+                                            <button type="submit">Reject</button>
+                                        </form>
+                                    }
+                                </div>
                             }
                         </td>
                         <td>

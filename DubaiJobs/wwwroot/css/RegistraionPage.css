@@ -1,6 +1,12 @@
 ﻿
+/* =====================================================
+   DUBAIJOBS - REGISTRATION & PASSWORD RECOVERY
+   Validation | Notifications | Forgot Password | Reset
+===================================================== */
+
+
 /* =========================================
-   REGISTER PAGE VALIDATION MESSAGES
+   1. REGISTER PAGE VALIDATION MESSAGES
 ========================================= */
 
 .text-danger,
@@ -14,29 +20,27 @@
     font-weight: 500 !important;
 }
 
-/* Validation messages below input fields */
 .field-validation-error {
     display: block !important;
     margin-top: 5px !important;
 }
 
-/* Keep empty validation messages hidden */
 .field-validation-valid {
     display: none !important;
 }
 
-/* General validation messages */
 .validation-summary-errors {
     margin-bottom: 12px;
 }
 
     .validation-summary-errors ul {
         padding-left: 20px;
+        margin-bottom: 0;
     }
 
 
 /* =========================================
-   REGISTRATION NOTIFICATION POPUP
+   2. REGISTRATION NOTIFICATION POPUP
 ========================================= */
 
 .register-toast {
@@ -54,14 +58,12 @@
     animation: toastSlideIn 0.35s ease forwards;
 }
 
-/* SUCCESS POPUP */
 .success-toast {
     background-color: #e5f6e9;
     border: 1px solid #a8ddb8;
     color: #236b3a;
 }
 
-/* ERROR POPUP */
 .error-toast {
     background-color: #fce8e8;
     border: 1px solid #f1b7b7;
@@ -103,14 +105,13 @@
         opacity: 0.7;
     }
 
-/* FADE OUT */
 .register-toast.toast-hide {
     animation: toastFadeOut 0.4s ease forwards;
 }
 
 
 /* =========================================
-   POPUP ANIMATIONS
+   3. POPUP ANIMATIONS
 ========================================= */
 
 @keyframes toastSlideIn {
@@ -135,10 +136,309 @@
 
 
 /* =========================================
-   MOBILE RESPONSIVE
+   4. FORGOT PASSWORD PAGE
+========================================= */
+
+.forgot-password-card {
+    max-width: 520px;
+    width: 100%;
+    margin: 35px auto;
+}
+
+    .forgot-password-card .auth-form {
+        width: 100%;
+    }
+
+.forgot-icon {
+    width: 76px;
+    height: 76px;
+    margin: 5px auto 22px;
+    border-radius: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #eef4ff;
+    color: #2563eb;
+    font-size: 34px;
+}
+
+.forgot-title {
+    text-align: center;
+    font-size: 25px;
+    font-weight: 800;
+    color: #172b4d;
+    margin-bottom: 12px;
+}
+
+.forgot-description {
+    text-align: center;
+    color: #68778d;
+    font-size: 14px;
+    line-height: 1.7;
+    max-width: 390px;
+    margin: 0 auto 28px;
+}
+
+.forgot-password-card .form-group {
+    margin-bottom: 20px;
+}
+
+    .forgot-password-card .form-group input {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+.forgot-submit {
+    width: 100%;
+    min-height: 50px;
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    font-weight: 700;
+    border-radius: 9px;
+}
+
+.forgot-back {
+    text-align: center;
+    margin-top: 25px;
+}
+
+    .forgot-back a {
+        color: #2563eb;
+        font-weight: 700;
+        font-size: 14px;
+        text-decoration: none;
+    }
+
+        .forgot-back a:hover {
+            color: #1746a2;
+            text-decoration: underline;
+        }
+
+.forgot-help {
+    margin-top: 25px;
+    padding: 13px 15px;
+    background: #f5f8fc;
+    border-radius: 9px;
+    color: #718096;
+    font-size: 12px;
+    line-height: 1.7;
+    text-align: center;
+}
+
+    .forgot-help i {
+        color: #2563eb;
+        margin-right: 5px;
+    }
+
+
+/* =========================================
+   5. RESET PASSWORD PAGE
+========================================= */
+
+.password-reset-card {
+    width: 100%;
+    max-width: 520px;
+    margin: 35px auto;
+}
+
+    .password-reset-card .auth-form {
+        width: 100%;
+    }
+
+    .password-reset-card .form-group {
+        margin-bottom: 20px;
+    }
+
+        .password-reset-card .form-group input {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .password-reset-card .form-group label {
+            display: block;
+            margin-bottom: 8px;
+        }
+
+    .password-reset-card .text-danger {
+        display: block;
+        font-size: 12px;
+        margin-top: 5px;
+    }
+
+    .password-reset-card .forgot-submit {
+        margin-top: 12px;
+    }
+
+
+/* =========================================
+   6. PASSWORD RESULT / CONFIRMATION PAGES
+========================================= */
+
+.password-result-card {
+    width: 100%;
+    max-width: 520px;
+    margin: 35px auto;
+    text-align: center;
+}
+
+    .password-result-card .auth-form {
+        width: 100%;
+    }
+
+.password-result-icon {
+    width: 85px;
+    height: 85px;
+    border-radius: 25px;
+    margin: 10px auto 23px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 39px;
+}
+
+.info-icon {
+    background: #edf4ff;
+    color: #2871d9;
+}
+
+.success-icon {
+    background: #e6f8ef;
+    color: #16a36a;
+}
+
+.result-label {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.8px;
+    color: #2871d9;
+    margin-bottom: 12px;
+}
+
+.success-label {
+    color: #16a36a;
+}
+
+.password-result-title {
+    font-size: 25px;
+    font-weight: 800;
+    color: #172b4d;
+    line-height: 1.35;
+    margin-bottom: 15px;
+}
+
+.password-result-description {
+    max-width: 405px;
+    margin: 0 auto 25px;
+    color: #68778d;
+    font-size: 14px;
+    line-height: 1.85;
+}
+
+.password-result-note,
+.password-success-note {
+    padding: 17px;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.8;
+    margin: 25px 0;
+    text-align: left;
+}
+
+.password-result-note {
+    background: #f1f6fd;
+    color: #52647c;
+    border: 1px solid #e2ebf8;
+}
+
+    .password-result-note i {
+        color: #2871d9;
+        margin-right: 7px;
+    }
+
+.password-success-note {
+    background: #effaf4;
+    color: #367557;
+    border: 1px solid #d6f0e1;
+}
+
+    .password-success-note i {
+        color: #16a36a;
+        margin-right: 7px;
+    }
+
+.password-result-button {
+    width: 100%;
+    min-height: 51px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 10px;
+    font-weight: 800;
+    text-decoration: none;
+    margin-top: 15px;
+}
+
+.password-support-text {
+    font-size: 13px;
+    color: #8290a2;
+    margin-top: 23px;
+}
+
+    .password-support-text a {
+        color: #2871d9;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+        .password-support-text a:hover {
+            text-decoration: underline;
+        }
+
+
+/* =========================================
+   7. INPUT FOCUS EFFECTS
+========================================= */
+
+.forgot-password-card .form-group input:focus,
+.password-reset-card .form-group input:focus {
+    outline: none;
+    border-color: #2871d9;
+    box-shadow: 0 0 0 3px rgba(40, 113, 217, 0.12);
+}
+
+
+/* =========================================
+   8. BUTTON HOVER EFFECTS
+========================================= */
+
+.forgot-submit,
+.password-result-button {
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+    .forgot-submit:hover,
+    .password-result-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 18px rgba(37, 99, 235, 0.16);
+    }
+
+    .forgot-submit:active,
+    .password-result-button:active {
+        transform: translateY(0);
+    }
+
+
+/* =========================================
+   9. MOBILE RESPONSIVE
 ========================================= */
 
 @media (max-width: 576px) {
+
     .register-toast {
         top: 12px;
         right: 12px;
@@ -151,6 +451,40 @@
     }
 
     .toast-content p {
+        font-size: 12px;
+    }
+
+    .forgot-password-card,
+    .password-reset-card,
+    .password-result-card {
+        margin: 15px auto;
+    }
+
+    .forgot-title,
+    .password-result-title {
+        font-size: 21px;
+    }
+
+    .forgot-description,
+    .password-result-description {
+        font-size: 13px;
+    }
+
+    .forgot-icon {
+        width: 65px;
+        height: 65px;
+        font-size: 29px;
+    }
+
+    .password-result-icon {
+        width: 72px;
+        height: 72px;
+        font-size: 33px;
+    }
+
+    .password-result-note,
+    .password-success-note {
+        padding: 13px;
         font-size: 12px;
     }
 }
