@@ -13,6 +13,20 @@
     // Job IDs already applied for by the logged-in user.
     var appliedJobIds = ViewBag.AppliedJobIds as HashSet<int>
                         ?? new HashSet<int>();
+
+    // Default colored logo, used for every job that has no company logo.
+    // Solid colours only (no gradient ids), so it renders correctly many times on one page.
+    var defaultLogoSvg =
+        "<svg viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg' aria-hidden='true' focusable='false'>" +
+        "<rect width='48' height='48' fill='#4f46e5'/>" +
+        "<circle cx='38' cy='10' r='14' fill='#7c3aed' fill-opacity='.55'/>" +
+        "<rect x='13' y='10' width='22' height='29' rx='2.5' fill='#ffffff'/>" +
+        "<rect x='17' y='15' width='5' height='5' rx='1' fill='#c7d2fe'/>" +
+        "<rect x='26' y='15' width='5' height='5' rx='1' fill='#c7d2fe'/>" +
+        "<rect x='17' y='23' width='5' height='5' rx='1' fill='#c7d2fe'/>" +
+        "<rect x='26' y='23' width='5' height='5' rx='1' fill='#c7d2fe'/>" +
+        "<rect x='20.5' y='31' width='7' height='8' rx='1.5' fill='#f59e0b'/>" +
+        "</svg>";
 }
 
 @section Styles {
@@ -58,6 +72,33 @@
             border: 1px solid #bfdbfe !important;
         }
 
+        /* Default company logo (jobs without a company logo): cards, right panel and mobile view */
+        .default-logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+        }
+
+            .default-logo svg {
+                display: block;
+                width: 100%;
+                height: 100%;
+            }
+
+        .job-company-logo:has(.default-logo) {
+            padding: 0 !important;
+            overflow: hidden;
+        }
+
+        /* Keep the logo visible in the details panel */
+        .detail-company .job-company-logo {
+            flex-shrink: 0;
+            min-width: 52px;
+            min-height: 52px;
+        }
+
         /* Scroll fix: the details panel stays on screen on desktop */
         @@media (min-width: 992px) {
             html, body {
@@ -89,6 +130,264 @@
                         max-height: none !important;
                         overflow: visible !important;
                     }
+        }
+
+        /* ===== TEXT CLARITY + TYPOGRAPHY (balanced weights) ===== */
+
+        /* Crisp rendering */
+        .browse-hero, .browse-section, .mobile-detail-overlay {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+        }
+
+        /* Faded text -> near black */
+        .job-description-preview,
+        .job-full-description,
+        .job-meta span,
+        .job-department,
+        .dept-dot,
+        .detail-apply-area p,
+        .detail-body p,
+        .salary-label,
+        .salary-period,
+        .results-count span,
+        .sort-wrapper label,
+        .browse-heading p,
+        .custom-checkbox span,
+        .filter-group h4,
+        .detail-placeholder p,
+        .no-jobs p,
+        .pagination-info,
+        .meta-pill {
+            color: #111827 !important;
+            opacity: 1 !important;
+        }
+
+        /* Hero */
+        .browse-hero h1 {
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.15;
+            text-wrap: balance;
+        }
+
+        .browse-hero p {
+            font-weight: 400;
+            line-height: 1.7;
+        }
+
+        .hero-badge {
+            font-weight: 600;
+            letter-spacing: 0.04em;
+        }
+
+        .quick-search input {
+            font-weight: 400;
+            font-size: 15px;
+        }
+
+        #searchButton {
+            font-weight: 600;
+        }
+
+        /* Section heading */
+        .browse-heading h2 {
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        .browse-heading p {
+            font-weight: 400;
+            font-size: 15px;
+        }
+
+        /* Sidebar */
+        .filter-heading h3 {
+            font-weight: 700;
+        }
+
+        .filter-group h4 {
+            font-weight: 600;
+            font-size: 14px;
+            letter-spacing: 0;
+        }
+
+        .custom-checkbox span {
+            font-weight: 500;
+            font-size: 14.5px;
+        }
+
+        #clearFilters {
+            font-weight: 600;
+        }
+
+        .filter-textbox {
+            font-weight: 400;
+            font-size: 14px;
+        }
+
+        .apply-filter-btn {
+            font-weight: 600;
+        }
+
+        /* Results header */
+        .results-count strong {
+            font-weight: 700;
+        }
+
+        .results-count span,
+        .sort-wrapper label {
+            font-weight: 500;
+        }
+
+        #sortJobs {
+            font-weight: 500;
+        }
+
+        /* Job cards */
+        .job-title-btn {
+            font-weight: 700;
+            font-size: 17px;
+            letter-spacing: -0.01em;
+            line-height: 1.3;
+            text-align: left;
+        }
+
+        .job-department {
+            font-weight: 400;
+            font-size: 14px;
+        }
+
+            .job-department .company-name {
+                font-weight: 600;
+            }
+
+        .job-status {
+            font-weight: 600;
+            font-size: 12.5px;
+        }
+
+        .job-meta span {
+            font-weight: 500;
+            font-size: 13.5px;
+        }
+
+        .job-description-preview {
+            font-weight: 400;
+            font-size: 14.5px;
+            line-height: 1.7;
+        }
+
+        .tag-category,
+        .tag-skill {
+            font-weight: 500;
+            font-size: 12.5px;
+        }
+
+        .job-salary {
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+            .job-salary small {
+                font-weight: 600;
+            }
+
+        .salary-period {
+            font-weight: 500;
+            font-size: 13px;
+        }
+
+        .view-job-btn {
+            font-weight: 600;
+        }
+
+        /* Details panel */
+        .detail-company h2 {
+            font-weight: 700;
+            font-size: 21px;
+            letter-spacing: -0.015em;
+            line-height: 1.25;
+            text-wrap: balance;
+        }
+
+        .detail-company-name {
+            font-weight: 600;
+        }
+
+        .meta-pill {
+            font-weight: 500;
+            font-size: 13px;
+        }
+
+        .salary-label {
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .salary-amount {
+            font-weight: 700;
+            font-size: 21px;
+        }
+
+        .detail-body h3 {
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .job-full-description {
+            font-weight: 400;
+            font-size: 15px;
+            line-height: 1.8;
+            white-space: pre-line; /* keeps line breaks typed in the description */
+        }
+
+        .detail-apply-area strong {
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .detail-apply-area p {
+            font-weight: 400;
+            line-height: 1.6;
+        }
+
+        .detail-apply-btn {
+            font-weight: 600;
+        }
+
+        .company-link {
+            font-weight: 600;
+        }
+
+        /* Empty states */
+        .detail-placeholder h3,
+        .no-jobs h3 {
+            font-weight: 700;
+        }
+
+        .detail-placeholder p,
+        .no-jobs p {
+            font-weight: 400;
+            line-height: 1.7;
+        }
+
+        /* Pagination */
+        .page-btn,
+        .page-numbers button {
+            font-weight: 600;
+        }
+
+        .pagination-info {
+            font-weight: 500;
+            font-size: 13px;
+        }
+
+        /* Mobile details header */
+        .mobile-detail-header strong {
+            font-weight: 700;
         }
     </style>
 }
@@ -262,11 +561,11 @@
                                             <img src="@job.CompanyLogo" alt="@job.CompanyName Logo"
                                                  onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
 
-                                            <i class="bi bi-buildings" style="display:none;"></i>
+                                            <span class="default-logo" style="display:none;">@Html.Raw(defaultLogoSvg)</span>
                                         }
                                         else
                                         {
-                                            <i class="bi bi-buildings"></i>
+                                            <span class="default-logo">@Html.Raw(defaultLogoSvg)</span>
                                         }
                                     </div>
 
@@ -356,11 +655,11 @@
                                                     <img src="@job.CompanyLogo" alt="@job.CompanyName Logo"
                                                          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
 
-                                                    <i class="bi bi-buildings" style="display:none;"></i>
+                                                    <span class="default-logo" style="display:none;">@Html.Raw(defaultLogoSvg)</span>
                                                 }
                                                 else
                                                 {
-                                                    <i class="bi bi-buildings"></i>
+                                                    <span class="default-logo">@Html.Raw(defaultLogoSvg)</span>
                                                 }
                                             </div>
 

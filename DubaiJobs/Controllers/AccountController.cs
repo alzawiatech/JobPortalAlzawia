@@ -38,6 +38,7 @@ namespace DubaiJobs.Controllers
             _environment = environment;
         }
 
+        // Returns the logged-in candidate's profile and CV viewing URL.
         [HttpGet]
         public async Task<IActionResult> GetProfile()
         {
@@ -50,6 +51,13 @@ namespace DubaiJobs.Controllers
             if (profile == null)
                 return Ok(new { exists = false });
 
+            var resumePhysicalPath =
+                GetResumePhysicalPath(profile.ResumePath);
+
+            var hasResume =
+                !string.IsNullOrEmpty(resumePhysicalPath) &&
+                System.IO.File.Exists(resumePhysicalPath);
+
             return Ok(new
             {
                 exists = true,
@@ -59,8 +67,70 @@ namespace DubaiJobs.Controllers
                 phone = profile.Phone,
                 coverLetter = profile.CoverLetter,
                 resumeFileName = profile.ResumeOriginalFileName,
-                hasResume = !string.IsNullOrEmpty(profile.ResumePath)
+                hasResume = hasResume,
+                resumeUrl = hasResume
+                    ? Url.Action(nameof(DownloadResume), "Account")
+                    : null
             });
+        }
+
+        // Securely serves the logged-in user's own CV.
+        [HttpGet]
+        public async Task<IActionResult> DownloadResume()
+        {
+            var userId = _userManager.GetUserId(User);
+
+            var profile = await _context.CandidateProfiles
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.UserId == userId);
+
+            if (profile == null ||
+                string.IsNullOrWhiteSpace(profile.ResumePath))
+            {
+                return NotFound("CV not found.");
+            }
+
+            var filePath = GetResumePhysicalPath(profile.ResumePath);
+
+            if (string.IsNullOrEmpty(filePath) ||
+                !System.IO.File.Exists(filePath))
+            {
+                return NotFound("CV file does not exist.");
+            }
+
+            var extension = Path.GetExtension(filePath)
+                .ToLowerInvariant();
+
+            if (!AllowedExtensions.Contains(extension))
+                return BadRequest("Invalid CV file.");
+
+            var contentType = extension switch
+            {
+                ".pdf" => "application/pdf",
+                ".doc" => "application/msword",
+                ".docx" =>
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                _ => "application/octet-stream"
+            };
+
+            var originalFileName =
+                Path.GetFileName(
+                    profile.ResumeOriginalFileName ?? "Resume" + extension);
+
+            Response.Headers["Content-Disposition"] =
+                $"inline; filename*=UTF-8''{Uri.EscapeDataString(originalFileName)}";
+
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+
+            var stream = new FileStream(
+                filePath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read,
+                81920,
+                useAsync: true);
+
+            return File(stream, contentType);
         }
 
         [HttpPost]
@@ -214,12 +284,22 @@ namespace DubaiJobs.Controllers
 
                 await _context.SaveChangesAsync();
 
+                var resumePhysicalPath =
+                    GetResumePhysicalPath(profile.ResumePath);
+
+                var hasResume =
+                    !string.IsNullOrEmpty(resumePhysicalPath) &&
+                    System.IO.File.Exists(resumePhysicalPath);
+
                 return Ok(new
                 {
                     success = true,
                     message = "Profile saved successfully.",
                     resumeFileName = profile.ResumeOriginalFileName,
-                    hasResume = !string.IsNullOrEmpty(profile.ResumePath)
+                    hasResume = hasResume,
+                    resumeUrl = hasResume
+                        ? Url.Action(nameof(DownloadResume), "Account")
+                        : null
                 });
             }
             catch
@@ -235,6 +315,34 @@ namespace DubaiJobs.Controllers
                     message = "Could not save your profile. Please try again."
                 });
             }
+        }
+
+        // Builds a safe physical path inside PrivateUploads/Resumes.
+        private string GetResumePhysicalPath(string resumePath)
+        {
+            if (string.IsNullOrWhiteSpace(resumePath))
+                return null;
+
+            // Prevent directory traversal or arbitrary file access.
+            if (resumePath.Contains('/') ||
+                resumePath.Contains('\\') ||
+                resumePath != Path.GetFileName(resumePath))
+            {
+                return null;
+            }
+
+            var extension = Path.GetExtension(resumePath)
+                .ToLowerInvariant();
+
+            if (!AllowedExtensions.Contains(extension))
+                return null;
+
+            var folder = Path.Combine(
+                _environment.ContentRootPath,
+                "PrivateUploads",
+                "Resumes");
+
+            return Path.Combine(folder, resumePath);
         }
     }
 }

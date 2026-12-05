@@ -437,6 +437,87 @@
                     display: flex;
                 }
             }
+
+            /* Highlighted Job Search Button */
+/* ==========================================
+   SEARCH JOBS - PREMIUM NAVY & GOLD
+   ========================================== */
+
+.nav-job-search {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    padding: 9px 16px;
+    border-radius: 50px;
+
+    /* Default State - Navy Gradient */
+    background: linear-gradient(
+        115deg,
+        #172554,
+        #1e3a8a 55%,
+        #172554
+    );
+
+    color: #ffffff !important;
+    border: 1px solid rgba(251, 191, 36, .65);
+
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: none;
+    white-space: nowrap;
+
+    box-shadow: 0 5px 18px rgba(30, 58, 138, .28);
+    transition: all 0.3s ease;
+}
+
+/* Search Icon */
+.nav-job-search i {
+    font-size: 14px;
+    color: #fbbf24;
+    transition: all 0.3s ease;
+}
+
+/* Hover State */
+.nav-job-search:hover {
+    background: linear-gradient(
+        115deg,
+        #1e3a8a,
+        #2563eb 55%,
+        #1e3a8a
+    );
+
+    color: #ffffff !important;
+    border-color: #fbbf24;
+
+    box-shadow: 0 8px 24px rgba(30, 58, 138, .42);
+    transform: translateY(-2px);
+}
+
+/* Hover Icon */
+.nav-job-search:hover i {
+    color: #fbbf24;
+}
+
+/* Keyboard Accessibility */
+.nav-job-search:focus-visible {
+    outline: 3px solid rgba(251, 191, 36, .4);
+    outline-offset: 3px;
+}
+
+/* Reduced Motion */
+@@media (prefers-reduced-motion: reduce) {
+    .nav-job-search,
+    .nav-job-search i {
+        transition: none;
+    }
+
+    .nav-job-search:hover {
+        transform: none;
+    }
+}
+
     </style>
 
     @await RenderSectionAsync("Styles", required: false)
@@ -469,19 +550,22 @@
                 <!-- Desktop Navigation -->
                 <ul class="nav-links" role="list">
 
-                    <li>
+                   @*  <li>
                         <a asp-controller="Home"
                            asp-action="Index"
                            asp-fragment="home">
                             Home
                         </a>
-                    </li>
+                    </li> *@
 
-                    <li>
-                        <a asp-controller="Home" asp-action="BrowsJobs">
-                            Find Jobs
-                        </a>
-                    </li>
+                  <li>
+    <a asp-controller="Home"
+       asp-action="BrowsJobs"
+       class="nav-job-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <span>Search Jobs</span>
+    </a>
+</li>
 
                     <li>
                         <a asp-controller="Home"

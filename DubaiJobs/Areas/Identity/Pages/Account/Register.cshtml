@@ -8,8 +8,9 @@
 <link rel="stylesheet"
       href="~/css/RegistraionPage.css"
       asp-append-version="true" />
-      <script src="~/js/RegistraionPage.js"
+<script src="~/js/RegistraionPage.js"
         asp-append-version="true"></script>
+
 <main>
     <section id="auth-section">
         <div class="container auth-container">
@@ -40,7 +41,7 @@
                             Create an account
                         </h3>
 
-                        <!-- LOGIN URL FOR BOTH POPUPS -->
+                        <!-- LOGIN URL FOR POPUPS -->
                         <input type="hidden"
                                id="loginRedirectUrl"
                                value="@Url.Page("./Login", new { returnUrl = Model.ReturnUrl })" />
@@ -56,7 +57,6 @@
 
                                 <div class="toast-content">
                                     <strong>Registration Successful!</strong>
-
                                     <p>@TempData["RegisterSuccess"]</p>
                                 </div>
 
@@ -81,7 +81,6 @@
 
                                 <div class="toast-content">
                                     <strong>Registration Warning!</strong>
-
                                     <p>@TempData["RegisterError"]</p>
                                 </div>
 
@@ -102,13 +101,12 @@
 
                             <!-- General validation messages -->
                             <div asp-validation-summary="ModelOnly"
-                                 class="text-danger"
+                                 class="auth-alert"
                                  role="alert">
                             </div>
 
                             <!-- EMAIL -->
                             <div class="form-group">
-
                                 <label asp-for="Input.Email">
                                     Email address *
                                 </label>
@@ -120,15 +118,12 @@
                                        required />
 
                                 <span asp-validation-for="Input.Email"
-                                      class="text-danger"
-                                      style="display:block; font-size:13px; margin-top:5px;">
+                                      class="text-danger">
                                 </span>
-
                             </div>
 
                             <!-- PASSWORD -->
                             <div class="form-group">
-
                                 <label asp-for="Input.Password">
                                     Password *
                                 </label>
@@ -140,15 +135,12 @@
                                        required />
 
                                 <span asp-validation-for="Input.Password"
-                                      class="text-danger"
-                                      style="display:block; font-size:13px; margin-top:5px;">
+                                      class="text-danger">
                                 </span>
-
                             </div>
 
                             <!-- CONFIRM PASSWORD -->
                             <div class="form-group">
-
                                 <label asp-for="Input.ConfirmPassword">
                                     Confirm password *
                                 </label>
@@ -160,10 +152,8 @@
                                        required />
 
                                 <span asp-validation-for="Input.ConfirmPassword"
-                                      class="text-danger"
-                                      style="display:block; font-size:13px; margin-top:5px;">
+                                      class="text-danger">
                                 </span>
-
                             </div>
 
                             <!-- SUBMIT BUTTON -->
@@ -188,7 +178,6 @@
                                   method="post">
 
                                 <div class="social-login">
-
                                     @foreach (var provider in Model.ExternalLogins)
                                     {
                                         <button type="submit"
@@ -198,7 +187,6 @@
                                             @provider.DisplayName
                                         </button>
                                     }
-
                                 </div>
 
                             </form>
@@ -220,12 +208,6 @@
     </section>
 </main>
 
-
-
-
-
 @section Scripts {
-
     <partial name="_ValidationScriptsPartial" />
-
 }

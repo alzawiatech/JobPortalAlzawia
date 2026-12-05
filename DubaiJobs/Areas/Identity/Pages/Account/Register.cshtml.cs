@@ -1,4 +1,3 @@
-
 #nullable disable
 
 using System;
@@ -61,17 +60,28 @@ namespace DubaiJobs.Areas.Identity.Pages.Account
             public string ConfirmPassword { get; set; }
         }
 
-        public async Task OnGetAsync(string returnUrl = null)
+        public async Task<IActionResult> OnGetAsync(string returnUrl = null)
         {
+            returnUrl ??= Url.Content("~/");
+
+            // Already signed in -> no need to see the register form
+            if (User.Identity != null && User.Identity.IsAuthenticated)
+            {
+                return LocalRedirect(returnUrl);
+            }
+
             ReturnUrl = returnUrl;
 
             ExternalLogins =
                 (await _signInManager.GetExternalAuthenticationSchemesAsync())
                 .ToList();
+
+            return Page();
         }
 
         public async Task<IActionResult> OnPostAsync(string returnUrl = null)
         {
+            returnUrl ??= Url.Content("~/");
             ReturnUrl = returnUrl;
 
             ExternalLogins =
@@ -111,10 +121,10 @@ namespace DubaiJobs.Areas.Identity.Pages.Account
                 _logger.LogInformation(
                     "A new DubaiJobs account was created successfully.");
 
-                TempData["RegisterSuccess"] =
-                    "Registration successful! Your DubaiJobs account has been created. Please log in.";
+                // Sign the new user in automatically - no need to log in again
+                await _signInManager.SignInAsync(user, isPersistent: false);
 
-                return RedirectToPage("./Register", new { returnUrl });
+                return LocalRedirect(returnUrl);
             }
 
             foreach (var error in result.Errors)
@@ -124,14 +134,11 @@ namespace DubaiJobs.Areas.Identity.Pages.Account
                 {
                     TempData["RegisterError"] =
                         "This email address is already registered. Please log in.";
+
                     return RedirectToPage("./Register", new { returnUrl });
                 }
-                else
-                {
-                    ModelState.AddModelError(
-                        string.Empty,
-                        error.Description);
-                }
+
+                ModelState.AddModelError(string.Empty, error.Description);
             }
 
             return Page();

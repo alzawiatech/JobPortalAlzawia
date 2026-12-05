@@ -5,6 +5,10 @@
     ViewData["Title"] = "Login";
 }
 
+<link rel="stylesheet"
+      href="~/css/RegistraionPage.css"
+      asp-append-version="true" />
+
 <main>
     <section id="auth-section">
         <div class="container auth-container">
@@ -13,7 +17,9 @@
 
                 <!-- Tabs -->
                 <div class="auth-tabs">
-                    <a asp-page="./Login" class="auth-tab active">
+                    <a asp-page="./Login"
+                       asp-route-returnUrl="@Model.ReturnUrl"
+                       class="auth-tab active">
                         Sign In
                     </a>
 
@@ -36,8 +42,9 @@
                               method="post"
                               asp-route-returnUrl="@Model.ReturnUrl">
 
+                            <!-- "Invalid login attempt." appears here in red -->
                             <div asp-validation-summary="ModelOnly"
-                                 class="text-danger"
+                                 class="auth-alert"
                                  role="alert">
                             </div>
 
