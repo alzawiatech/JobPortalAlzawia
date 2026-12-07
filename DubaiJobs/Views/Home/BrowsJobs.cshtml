@@ -606,7 +606,7 @@
                                 @if (!string.IsNullOrWhiteSpace(job.Description))
                                 {
                                     <div class="job-description-preview">
-                                        @job.Description
+                                        @Html.Raw(System.Net.WebUtility.HtmlDecode(job.Description ?? string.Empty))
                                     </div>
                                 }
 
@@ -722,7 +722,7 @@
                                     <div class="detail-body">
                                         <h3>Job Description</h3>
                                         <div class="job-full-description">
-                                            @job.Description
+                                            @Html.Raw(System.Net.WebUtility.HtmlDecode(job.Description ?? string.Empty))
                                         </div>
 
                                         @if (!string.IsNullOrWhiteSpace(job.Category))

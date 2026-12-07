@@ -31,7 +31,7 @@ namespace DubaiJobs.Models
         [Required]
         public string ResumePath { get; set; } = string.Empty;
 
-        [Required]
+       // [Required]
         [StringLength(2000)]
         public string CoverLetter { get; set; } = string.Empty;
 

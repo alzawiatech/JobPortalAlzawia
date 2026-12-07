@@ -1,0 +1,226 @@
+﻿/* =====================================================
+   mobile.css  -  loads AFTER style.css
+   ===================================================== */
+
+/* ---------- Performance + overflow safety (all screens) ---------- */
+section:not(#home) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 800px;
+}
+
+html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+img, svg, video {
+    max-width: 100%;
+}
+
+#home {
+    overflow: hidden;
+}
+
+.mobile-cta-row {
+    display: none;
+}
+
+/* ---------- Tablet & mobile ---------- */
+@media (max-width: 768px) {
+
+    /* Header: only logo + hamburger (fixes clipped "Post a Job") */
+    header .nav-cta {
+        display: none !important;
+    }
+
+    .nav-inner {
+        gap: 12px;
+    }
+
+    /* Mobile menu */
+    .mobile-nav {
+        max-height: calc(100vh - 70px);
+        overflow-y: auto;
+    }
+
+    .mobile-cta-row {
+        display: grid;
+        gap: 10px;
+        padding: 12px 16px;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+        .mobile-cta-row .btn {
+            width: 100%;
+            justify-content: center;
+            padding: 13px 16px;
+            font-size: 15px;
+        }
+
+    /* Always show scroll-animated sections on phones
+       (AOS fade-left/right also causes sideways overflow) */
+    [data-aos] {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+        animation: none !important;
+    }
+
+    /* Spacing */
+    .container {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    section {
+        padding-top: 48px;
+        padding-bottom: 48px;
+    }
+
+    .section-header {
+        margin-bottom: 28px;
+    }
+
+    .section-title {
+        font-size: clamp(1.5rem, 6vw, 2rem);
+    }
+
+    /* Hero */
+    .hero-title {
+        font-size: clamp(2rem, 9vw, 2.75rem);
+        line-height: 1.15;
+    }
+
+    .hero-desc {
+        font-size: 1rem;
+    }
+
+    .search-box {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px;
+    }
+
+        .search-box .search-field, .search-box .search-btn {
+            width: 100%;
+        }
+
+    .search-btn {
+        justify-content: center;
+        padding: 14px;
+    }
+
+    .hero-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px 12px;
+    }
+
+    .stat-divider {
+        display: none;
+    }
+
+    /* Grids */
+    .categories-grid, .companies-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+
+    .jobs-grid, .steps-grid, .testimonials-grid,
+    .about-grid, .contact-grid, .footer-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    /* Featured jobs: swipeable tabs */
+    .jobs-tabs {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 8px;
+        padding-bottom: 6px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+        .jobs-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+    .tab-btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    .job-card-footer {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+        .job-card-footer .apply-btn {
+            flex: 1 1 100%;
+            text-align: center;
+            padding: 12px;
+        }
+
+    /* About */
+    .about-stats-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+
+    /* CTA */
+    .cta-buttons {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+        .cta-buttons .btn {
+            width: 100%;
+            justify-content: center;
+        }
+
+    /* Contact */
+    .contact-details .detail-value {
+        overflow-wrap: anywhere;
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .contact-form input, .contact-form textarea, .contact-form select,
+    .search-box input, .search-box select {
+        font-size: 16px; /* stops iOS zoom on focus */
+        width: 100%;
+    }
+
+    /* Footer */
+    .footer-bottom {
+        flex-direction: column;
+        gap: 10px;
+        text-align: center;
+    }
+
+    .footer-bottom-links {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 14px;
+    }
+}
+
+/* Small phones */
+@media (max-width: 400px) {
+    .categories-grid, .companies-grid {
+        gap: 10px;
+    }
+
+    .category-card, .company-card {
+        padding: 16px 10px;
+    }
+}

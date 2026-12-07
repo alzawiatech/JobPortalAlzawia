@@ -26,12 +26,12 @@ namespace DubaiJobs.ViewModels
         [Phone(ErrorMessage = "Please enter a valid phone number.")]
         public string? Phone { get; set; }
 
-        [Required(ErrorMessage = "Please enter your cover letter.")]
+      //  [Required(ErrorMessage = "Please enter your cover letter.")]
         [StringLength(
             2000,
             ErrorMessage = "Cover letter cannot exceed 2000 characters."
         )]
-        public string CoverLetter { get; set; } = string.Empty;
+        public string? CoverLetter { get; set; } = string.Empty;
 
         public string? Source { get; set; }
 

@@ -385,7 +385,7 @@
                     <p style="color: var(--text-muted); font-size: 0.9rem;">
                         <strong>About this position</strong>
                         <br />
-                        @Model.Job.Description
+                        @Html.Raw(Model.Job.Description)
                     </p>
                 }
                 else
@@ -663,14 +663,13 @@
                         <div class="form-group">
 
                             <label asp-for="CoverLetter">
-                                Cover letter / message *
+                                Cover letter / message (optional)
                             </label>
 
                             <textarea asp-for="CoverLetter"
                                       rows="8"
                                       maxlength="2000"
-                                      placeholder="Tell the employer why you're a great fit for this role..."
-                                      required></textarea>
+                                      placeholder="Tell the employer why you're a great fit for this role (optional)..."></textarea>
 
                             <div id="coverEditorWrapper"
                                  class="cover-editor"
@@ -942,7 +941,7 @@
                     return;
                 }
 
-                if (areFieldsValid() && isCoverFilled() && isResumeProvided()) {
+                if (areFieldsValid() && isResumeProvided()) {
                     summary.classList.remove("validation-summary-errors");
                     summary.classList.add("validation-summary-valid");
                 }
@@ -962,14 +961,13 @@
             });
 
             form.addEventListener("submit", function (event) {
-                const coverMissing = !isCoverFilled();
                 const resumeMissing = !isResumeProvided();
 
-                showError(coverError, coverMissing);
+                showError(coverError, false);
                 showError(resumeError, resumeMissing);
-                wrapper.classList.toggle("has-error", coverMissing);
+                wrapper.classList.remove("has-error");
 
-                if (coverMissing || resumeMissing) {
+                if (resumeMissing) {
                     event.preventDefault();
                 }
             });

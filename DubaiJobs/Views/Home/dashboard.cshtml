@@ -1359,8 +1359,8 @@
 
         
     /* =========================================
-                   FORM LABEL AND INPUT ALIGNMENT FIX
-                   ========================================= */
+                       FORM LABEL AND INPUT ALIGNMENT FIX
+                       ========================================= */
 
     #employer-dashboard .ed-form-card form {
         display: flex;
@@ -1779,6 +1779,38 @@
                          id="view-overview"
                          role="tabpanel"
                          aria-labelledby="tab-overview">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -2634,25 +2666,69 @@
             return /^[0-9]{10}$/.test(String(value || '').trim());
         }
 
+        // Keep only simple formatting tags. All attributes (including event
+        // handlers/styles) are removed before the description is sent to the API.
         function sanitizeDescriptionHtml(html) {
             const parsed = new DOMParser().parseFromString(String(html || ''), 'text/html');
-            const allowed = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'UL', 'OL', 'LI', 'P', 'BR']);
+            const allowed = new Set([
+                'B', 'STRONG', 'I', 'EM', 'U',
+                'UL', 'OL', 'LI', 'P', 'BR'
+            ]);
+            const dangerous = new Set([
+                'SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED',
+                'SVG', 'MATH', 'FORM', 'INPUT', 'BUTTON'
+            ]);
+
             function clean(node) {
                 Array.from(node.childNodes).forEach(child => {
                     if (child.nodeType === Node.ELEMENT_NODE) {
+                        if (dangerous.has(child.tagName)) {
+                            child.remove();
+                            return;
+                        }
+
                         clean(child);
+
                         if (!allowed.has(child.tagName)) {
                             child.replaceWith(...Array.from(child.childNodes));
                         } else {
-                            Array.from(child.attributes).forEach(attribute => child.removeAttribute(attribute.name));
+                            Array.from(child.attributes).forEach(attribute =>
+                                child.removeAttribute(attribute.name)
+                            );
                         }
                     } else if (child.nodeType !== Node.TEXT_NODE) {
                         child.remove();
                     }
                 });
             }
+
             clean(parsed.body);
             return parsed.body.innerHTML.trim();
+        }
+
+        // Convert common copied HTML/Markdown representations into real editor
+        // markup. Some sources escape angle brackets (\<strong>), while others
+        // encode spaces/entities (&#x20; / &lt;strong&gt;).
+        function normalizeDescriptionHtml(value) {
+            let source = String(value || '').trim();
+            if (!source) return '';
+
+            // Decode HTML entities, then remove a literal escape slash immediately
+            // before an HTML tag delimiter (a format used by some copied content).
+            const decoder = document.createElement('textarea');
+            decoder.innerHTML = source;
+            source = decoder.value;
+            source = source.replace(/\\(?=<\/?(?:p|div|b|strong|i|em|u|ul|ol|li|br)\b)/gi, '');
+
+            // Treat Markdown headings as a bold paragraph in this simple editor.
+            source = source.replace(/^\s{0,3}#{1,6}\s+(.+)$/gm, '<p><strong>$1</strong></p>');
+
+            return sanitizeDescriptionHtml(source);
+        }
+
+        function containsDescriptionMarkup(value) {
+            return /\\?<\/?(?:p|div|b|strong|i|em|u|ul|ol|li|br)\b[^>]*>/i.test(String(value || ''))
+                || /^\s{0,3}#{1,6}\s+.+$/m.test(String(value || ''));
         }
 
         function syncDescription() {
@@ -2662,17 +2738,64 @@
             field.value = sanitizeDescriptionHtml(editor.innerHTML);
         }
 
-        // Rich-text controls; the synchronized textarea remains the API field.
+        function insertHtmlAtCursor(html) {
+            const editor = $('descriptionEditor');
+            editor.focus();
+            const safeHtml = sanitizeDescriptionHtml(html);
+            document.execCommand('insertHTML', false, safeHtml);
+            syncDescription();
+        }
+
+        const descriptionEditor = $('descriptionEditor');
+
+        // Handle both rich HTML clipboard content and plain text. If plain text
+        // contains HTML tags, interpret the allowed formatting as markup; normal
+        // pasted text is inserted as text with its line breaks preserved.
+        descriptionEditor.addEventListener('paste', event => {
+            event.preventDefault();
+
+            const clipboard = event.clipboardData;
+            const html = clipboard && clipboard.getData('text/html');
+            const plain = clipboard && clipboard.getData('text/plain');
+
+            if (html && html.trim()) {
+                insertHtmlAtCursor(html);
+                return;
+            }
+
+            const text = String(plain || '').replace(/\r\n?/g, '\n');
+            if (containsDescriptionMarkup(text) || /&lt;\/?(?:p|div|b|strong|i|em|u|ul|ol|li|br)\b/i.test(text)) {
+                insertHtmlAtCursor(normalizeDescriptionHtml(text));
+            } else {
+                const safeText = text
+                    .split('\n')
+                    .map(line => line ? `<p>${escapeHTML(line)}</p>` : '<br>')
+                    .join('');
+                insertHtmlAtCursor(safeText);
+            }
+        });
+
+        // If a user types/pastes HTML source into the editor as literal text,
+        // convert it on leaving the editor so the visible content is formatted.
+        descriptionEditor.addEventListener('blur', () => {
+            const onlyText = descriptionEditor.childElementCount === 0
+                ? descriptionEditor.textContent
+                : '';
+            if (onlyText && (containsDescriptionMarkup(onlyText) || /&lt;\/?(?:p|div|b|strong|i|em|u|ul|ol|li|br)\b/i.test(onlyText))) {
+                descriptionEditor.innerHTML = normalizeDescriptionHtml(onlyText);
+            }
+            syncDescription();
+        });
+
+        // Rich-text controls; the synchronized hidden API field stores safe HTML.
         document.querySelectorAll('.ed-editor-btn[data-command]').forEach(button => {
             button.addEventListener('click', () => {
-                const editor = $('descriptionEditor');
-                editor.focus();
+                descriptionEditor.focus();
                 document.execCommand(button.dataset.command, false, null);
                 syncDescription();
             });
         });
-        $('descriptionEditor').addEventListener('input', syncDescription);
-        $('descriptionEditor').addEventListener('blur', syncDescription);
+        descriptionEditor.addEventListener('input', syncDescription);
 
         function setCvLinks(url, fileName, isLocal = false) {
             const links = [$('profileViewCv'), $('postJobViewCv')];
@@ -3332,75 +3455,75 @@
             const closed = job.status === 'Closed';
 
             return `
-                                <article class="ed-job">
+                                    <article class="ed-job">
 
-                                    <div class="ed-job-main">
-                                        <div class="ed-job-icon">💼</div>
+                                        <div class="ed-job-main">
+                                            <div class="ed-job-icon">💼</div>
 
-                                        <div class="ed-job-copy">
-                                            <h3>${escapeHTML(job.jobTitle)}</h3>
-                                            <p>
-                                                ${escapeHTML(job.companyName)}
-                                                ·
-                                                ${escapeHTML(job.location || 'Location not specified')}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <div class="ed-job-meta">
-
-                                        <div class="ed-meta">
-                                            <span>Posted</span>
-                                            <strong>${dateLabel(job.postedAt)}</strong>
+                                            <div class="ed-job-copy">
+                                                <h3>${escapeHTML(job.jobTitle)}</h3>
+                                                <p>
+                                                    ${escapeHTML(job.companyName)}
+                                                    ·
+                                                    ${escapeHTML(job.location || 'Location not specified')}
+                                                </p>
+                                            </div>
                                         </div>
 
-                                        <div class="ed-meta">
-                                            <span>Applicants</span>
-                                            <strong>${Number(job.applicants) || 0}</strong>
+                                        <div class="ed-job-meta">
+
+                                            <div class="ed-meta">
+                                                <span>Posted</span>
+                                                <strong>${dateLabel(job.postedAt)}</strong>
+                                            </div>
+
+                                            <div class="ed-meta">
+                                                <span>Applicants</span>
+                                                <strong>${Number(job.applicants) || 0}</strong>
+                                            </div>
+
+                                            <div class="ed-meta">
+                                                <span>Status</span>
+                                                <strong class="ed-status ${closed ? 'closed' : ''}">
+                                                    ${closed ? 'Closed' : 'Active'}
+                                                </strong>
+                                            </div>
+
                                         </div>
 
-                                        <div class="ed-meta">
-                                            <span>Status</span>
-                                            <strong class="ed-status ${closed ? 'closed' : ''}">
-                                                ${closed ? 'Closed' : 'Active'}
-                                            </strong>
+                                        <div class="ed-actions">
+
+                                            <button class="btn"
+                                                    type="button"
+                                                    data-action="applicants"
+                                                    data-id="${escapeHTML(job.id)}">
+                                                View All Applicants
+                                            </button>
+
+                                            <button class="ed-btn"
+                                                    type="button"
+                                                    data-action="edit"
+                                                    data-id="${escapeHTML(job.id)}">
+                                                Edit
+                                            </button>
+
+                                            <button class="ed-btn"
+                                                    type="button"
+                                                    data-action="toggle"
+                                                    data-id="${escapeHTML(job.id)}">
+                                                ${closed ? 'Reopen' : 'Close'}
+                                            </button>
+
+                                            <button class="ed-btn danger"
+                                                    type="button"
+                                                    data-action="delete"
+                                                    data-id="${escapeHTML(job.id)}">
+                                                Delete
+                                            </button>
+
                                         </div>
-
-                                    </div>
-
-                                    <div class="ed-actions">
-
-                                        <button class="btn"
-                                                type="button"
-                                                data-action="applicants"
-                                                data-id="${escapeHTML(job.id)}">
-                                            View All Applicants
-                                        </button>
-
-                                        <button class="ed-btn"
-                                                type="button"
-                                                data-action="edit"
-                                                data-id="${escapeHTML(job.id)}">
-                                            Edit
-                                        </button>
-
-                                        <button class="ed-btn"
-                                                type="button"
-                                                data-action="toggle"
-                                                data-id="${escapeHTML(job.id)}">
-                                            ${closed ? 'Reopen' : 'Close'}
-                                        </button>
-
-                                        <button class="ed-btn danger"
-                                                type="button"
-                                                data-action="delete"
-                                                data-id="${escapeHTML(job.id)}">
-                                            Delete
-                                        </button>
-
-                                    </div>
-                                </article>
-                            `;
+                                    </article>
+                                `;
         }
 
         // Render jobs and statistics
@@ -3424,11 +3547,11 @@
             $('postedJobs').innerHTML = filtered.length
                 ? filtered.map(jobCard).join('')
                 : `
-                                    <div class="ed-empty">
-                                        <strong>No jobs found</strong>
-                                        Try another search or post a new job.
-                                    </div>
-                                `;
+                                        <div class="ed-empty">
+                                            <strong>No jobs found</strong>
+                                            Try another search or post a new job.
+                                        </div>
+                                    `;
 
             // Overview tab is hidden for now, so #recentJobs may not exist.
             const recentBox = $('recentJobs');
@@ -3444,11 +3567,11 @@
                 recentBox.innerHTML = recent.length
                     ? recent.map(jobCard).join('')
                     : `
-                                        <div class="ed-empty">
-                                            <strong>No jobs posted yet</strong>
-                                            Create your first job listing to get started.
-                                        </div>
-                                    `;
+                                            <div class="ed-empty">
+                                                <strong>No jobs posted yet</strong>
+                                                Create your first job listing to get started.
+                                            </div>
+                                        `;
             }
 
             const activeJobs = jobs.filter(
@@ -3472,13 +3595,13 @@
         // Load posted jobs from database
         async function loadJobs() {
             $('postedJobs').innerHTML = `
-                                <div class="ed-empty">Loading your jobs...</div>
-                            `;
+                                    <div class="ed-empty">Loading your jobs...</div>
+                                `;
 
             if ($('recentJobs')) {
                 $('recentJobs').innerHTML = `
-                                    <div class="ed-empty">Loading your jobs...</div>
-                                `;
+                                        <div class="ed-empty">Loading your jobs...</div>
+                                    `;
             }
 
             try {
@@ -3491,18 +3614,18 @@
                 console.error('Loading jobs failed:', error);
 
                 $('postedJobs').innerHTML = `
-                                    <div class="ed-empty">
-                                        <strong>Unable to load jobs</strong>
-                                        ${escapeHTML(error.message)}
-                                    </div>
-                                `;
+                                        <div class="ed-empty">
+                                            <strong>Unable to load jobs</strong>
+                                            ${escapeHTML(error.message)}
+                                        </div>
+                                    `;
 
                 if ($('recentJobs')) {
                     $('recentJobs').innerHTML = `
-                                        <div class="ed-empty">
-                                            <strong>Unable to load recent jobs</strong>
-                                        </div>
-                                    `;
+                                            <div class="ed-empty">
+                                                <strong>Unable to load recent jobs</strong>
+                                            </div>
+                                        `;
                 }
             }
         }
@@ -3538,56 +3661,56 @@
             const statusClass = getApplicationStatusClass(status);
 
             return `
-                                <article class="ed-job">
+                                    <article class="ed-job">
 
-                                    <div class="ed-job-main">
-                                        <div class="ed-job-icon">💼</div>
+                                        <div class="ed-job-main">
+                                            <div class="ed-job-icon">💼</div>
 
-                                        <div class="ed-job-copy">
-                                            <h3>${escapeHTML(application.jobTitle || 'Untitled Job')}</h3>
+                                            <div class="ed-job-copy">
+                                                <h3>${escapeHTML(application.jobTitle || 'Untitled Job')}</h3>
 
-                                            <p>
-                                                ${escapeHTML(application.companyName || 'Company not available')}
-                                                ·
-                                                ${escapeHTML(application.location || 'Location not specified')}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <div class="ed-job-meta">
-
-                                        <div class="ed-meta">
-                                            <span>Employment</span>
-                                            <strong>
-                                                ${escapeHTML(application.employmentType || 'Not specified')}
-                                            </strong>
+                                                <p>
+                                                    ${escapeHTML(application.companyName || 'Company not available')}
+                                                    ·
+                                                    ${escapeHTML(application.location || 'Location not specified')}
+                                                </p>
+                                            </div>
                                         </div>
 
-                                        <div class="ed-meta">
-                                            <span>Workplace</span>
-                                            <strong>
-                                                ${escapeHTML(application.workplace || 'Not specified')}
-                                            </strong>
+                                        <div class="ed-job-meta">
+
+                                            <div class="ed-meta">
+                                                <span>Employment</span>
+                                                <strong>
+                                                    ${escapeHTML(application.employmentType || 'Not specified')}
+                                                </strong>
+                                            </div>
+
+                                            <div class="ed-meta">
+                                                <span>Workplace</span>
+                                                <strong>
+                                                    ${escapeHTML(application.workplace || 'Not specified')}
+                                                </strong>
+                                            </div>
+
+                                            <div class="ed-meta">
+                                                <span>Applied on</span>
+                                                <strong>
+                                                    ${escapeHTML(applicationDateLabel(application.appliedAt))}
+                                                </strong>
+                                            </div>
+
+                                            <div class="ed-meta">
+                                                <span>Status</span>
+                                                <strong class="ed-status ${statusClass}">
+                                                    ${escapeHTML(status)}
+                                                </strong>
+                                            </div>
+
                                         </div>
 
-                                        <div class="ed-meta">
-                                            <span>Applied on</span>
-                                            <strong>
-                                                ${escapeHTML(applicationDateLabel(application.appliedAt))}
-                                            </strong>
-                                        </div>
-
-                                        <div class="ed-meta">
-                                            <span>Status</span>
-                                            <strong class="ed-status ${statusClass}">
-                                                ${escapeHTML(status)}
-                                            </strong>
-                                        </div>
-
-                                    </div>
-
-                                </article>
-                            `;
+                                    </article>
+                                `;
         }
 
         // Load applications belonging to the logged-in user
@@ -3597,8 +3720,8 @@
             if (!container) return;
 
             container.innerHTML = `
-                                <div class="ed-empty">Loading your applications...</div>
-                            `;
+                                    <div class="ed-empty">Loading your applications...</div>
+                                `;
 
             try {
                 const result = await apiRequest(API.myApplications);
@@ -3610,12 +3733,12 @@
 
                 if (applications.length === 0) {
                     container.innerHTML = `
-                                        <div class="ed-empty">
-                                            <strong>No applications found</strong>
-                                            You have not applied for any jobs yet.
-                                            Jobs you apply for will appear here.
-                                        </div>
-                                    `;
+                                            <div class="ed-empty">
+                                                <strong>No applications found</strong>
+                                                You have not applied for any jobs yet.
+                                                Jobs you apply for will appear here.
+                                            </div>
+                                        `;
                     return;
                 }
 
@@ -3629,17 +3752,17 @@
                 console.error('Loading applications failed:', error);
 
                 container.innerHTML = `
-                                    <div class="ed-empty">
-                                        <strong>Unable to load applications</strong>
-                                        ${escapeHTML(error.message)}
-                                        <br><br>
-                                        <button type="button"
-                                                class="ed-btn primary"
-                                                id="retryApplicationsBtn">
-                                            Try again
-                                        </button>
-                                    </div>
-                                `;
+                                        <div class="ed-empty">
+                                            <strong>Unable to load applications</strong>
+                                            ${escapeHTML(error.message)}
+                                            <br><br>
+                                            <button type="button"
+                                                    class="ed-btn primary"
+                                                    id="retryApplicationsBtn">
+                                                Try again
+                                            </button>
+                                        </div>
+                                    `;
             }
         }
 
@@ -3697,7 +3820,8 @@
             $('salaryMin').value = job.salaryMin ?? '';
             $('salaryMax').value = job.salaryMax ?? '';
 
-            $('descriptionEditor').textContent = job.description || '';
+            // Restore stored HTML as formatted content (not as visible tag text).
+            $('descriptionEditor').innerHTML = normalizeDescriptionHtml(job.description || '');
             syncDescription();
 
             $('companyName').value = job.companyName || '';

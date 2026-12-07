@@ -16,8 +16,9 @@
     var postJobUrl = isLoggedIn
         ? postJobDashboardUrl
         : (Url.Page("/Account/Login", new { area = "Identity", returnUrl = postJobDashboardUrl }) ?? "/Identity/Account/Login");
+    var autoApplyUrl = Url.Action("AutoApply", "Home") ?? "/Home/AutoApply";
 
-    // Last 4 posted jobs of EACH category
+    // Latest 6 posted jobs of EACH category
     var featuredByCategory = allJobs
         .GroupBy(j => string.IsNullOrWhiteSpace(j.Category) ? "Other" : j.Category.Trim(),
                  StringComparer.OrdinalIgnoreCase)
@@ -25,13 +26,20 @@
         .Select(g => new
         {
             Category = g.Key,
-            Jobs = g.OrderByDescending(j => j.PostedAt).Take(4).ToList()
+            Jobs = g.OrderByDescending(j => j.PostedAt).Take(6).ToList()
         })
         .ToList();
 
     var featuredJobs = featuredByCategory
         .SelectMany(g => g.Jobs.Select(j => new { g.Category, Job = j }))
         .ToList();
+
+    // The 6 newest jobs overall: these are what the "All Jobs" tab shows
+    var topIds = featuredJobs
+        .OrderByDescending(x => x.Job.PostedAt)
+        .Take(6)
+        .Select(x => x.Job.Id)
+        .ToHashSet();
 
     // Search dropdown categories (static list + categories found in the database)
     var searchCategories = new[]
@@ -78,6 +86,22 @@
             <p class="hero-desc" data-aos="fade-up" data-aos-duration="700" data-aos-delay="200">
                 Discover thousands of opportunities from top companies across every industry. Your next chapter starts here.
             </p>
+
+            <!-- Mobile-only call-to-action buttons (hidden on laptop / desktop) -->
+            <div class="hero-mobile-cta" data-aos="fade-up" data-aos-duration="700" data-aos-delay="250">
+                <a href="@postJobUrl" class="hero-cta-btn hero-cta-post">
+                    <svg class="hero-cta-ico" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14" />
+                    </svg>
+                    <span>Post a Job</span>
+                </a>
+                <a href="@autoApplyUrl" class="hero-cta-btn hero-cta-ai"
+                   aria-label="Send your application directly to tied-up companies through HireJett">
+                    <span class="hero-cta-spark" aria-hidden="true">✦</span>
+                    <span>Apply via HireJett</span>
+                </a>
+            </div>
 
             <!-- Search Bar (submits to Browse Jobs page) -->
             <form class="search-box" method="get" action="@browseUrl"
@@ -230,7 +254,7 @@
 </section>
 
 <!-- ════════════════════════════════════════════
-     FEATURED JOBS (latest 4 of each category)
+     FEATURED JOBS (latest 6 of each category)
 ════════════════════════════════════════════ -->
 <section id="jobs" aria-labelledby="jobs-title">
     <div class="container">
@@ -263,6 +287,7 @@
                 @foreach (var item in featuredJobs)
                 {
                     var job = item.Job;
+                    var isTop = topIds.Contains(job.Id);
                     var skills = string.IsNullOrWhiteSpace(job.Skills)
                         ? new string[0]
                         : job.Skills.Split(',', StringSplitOptions.RemoveEmptyEntries)
@@ -270,7 +295,8 @@
                                     .Take(2)
                                     .ToArray();
 
-                    <article class="job-card" data-category="@item.Category">
+                    <article class="job-card" data-category="@item.Category" data-top="@(isTop ? "1" : "0")"
+                             style="@(isTop ? "" : "display:none")">
                         <div class="job-card-header">
                             <div style="flex:1">
                                 <h3 class="job-title">@job.JobTitle</h3>
@@ -280,6 +306,7 @@
                                 @if (!string.IsNullOrEmpty(job.CompanyLogo))
                                 {
                                     <img src="@job.CompanyLogo" alt="@job.CompanyName logo"
+                                         loading="lazy" decoding="async"
                                          style="width:100%;height:100%;object-fit:contain;border-radius:inherit;"
                                          onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
                                     <span style="display:none;">🏢</span>
@@ -758,7 +785,7 @@
                 </div>
             </div>
 
-            
+
             <!-- Form (sends via Web3Forms to contact@alzawiatech.com) -->
             <div data-aos="fade-left">
 
@@ -770,9 +797,9 @@
 
                     <input type="hidden" name="access_key" value="01cbd081-b532-4ac9-8219-9ef6098d09cc" />
 
-                    <input type="hidden" name="subject" value="New enquiry from DubaiJobs website" />
+                    <input type="hidden" name="subject" value="New enquiry from HireJett website" />
 
-                    <input type="hidden" name="from_name" value="DubaiJobs Contact Form" />
+                    <input type="hidden" name="from_name" value="HireJett Contact Form" />
 
                     <!-- Spam protection -->
                     <input type="checkbox" name="botcheck" style="display:none;" tabindex="-1" autocomplete="off" />
@@ -793,7 +820,6 @@
 
                     </div>
 
-                    <!-- NEW MOBILE / WHATSAPP FIELD -->
                     <div class="form-group">
                         <label for="phone">Mobile / WhatsApp Number</label>
                         <input type="tel"
@@ -833,6 +859,8 @@
 @section Scripts {
     <script>
         // Featured Jobs: category tab filtering
+        // "All Jobs" shows only the 6 newest overall (data-top="1");
+        // a category tab shows that category's 6 newest.
         (function () {
             const tabs = document.querySelectorAll('.jobs-tabs .tab-btn');
             const cards = document.querySelectorAll('#jobs-grid .job-card');
@@ -850,8 +878,9 @@
                     tab.setAttribute('aria-selected', 'true');
 
                     cards.forEach(function (card) {
-                        const show = selected === 'all' ||
-                            card.getAttribute('data-category') === selected;
+                        const show = selected === 'all'
+                            ? card.getAttribute('data-top') === '1'
+                            : card.getAttribute('data-category') === selected;
                         card.style.display = show ? '' : 'none';
                     });
                 });

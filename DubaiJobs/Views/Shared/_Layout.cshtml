@@ -25,6 +25,7 @@
         : (Url.Page("/Account/Login", new { area = "Identity", returnUrl = postJobReturnUrl })
            ?? "/Identity/Account/Login");
     var autoApplyUrl = Url.Action("AutoApply", "Home") ?? "/Home/AutoApply";
+    var browseJobsUrl = Url.Action("BrowsJobs", "Home") ?? "/";
 }
 
 <!DOCTYPE html>
@@ -33,9 +34,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <meta name="description" content="DubaiJobs - Find your dream job today." />
+    <meta name="description" content="HireJett - Find your dream job today." />
 
-    <title>@ViewData["Title"] - DubaiJobs</title>
+    <title>@ViewData["Title"] - HireJett</title>
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -49,111 +50,73 @@
 
     <!-- Authentication Navigation CSS -->
     <style>
-            /* Distinctive Auto Apply call-to-action */
-            
-/* Premium Navy & Gold Auto Apply Button */
-.btn-autoapply {
-    position: relative;
-    isolation: isolate;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    white-space: nowrap;
-    overflow: hidden;
+            /* ==========================================
+                       AUTO APPLY - PREMIUM NAVY & GOLD
+                       ========================================== */
+            .btn-autoapply {
+                position: relative;
+                isolation: isolate;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                white-space: nowrap;
+                overflow: hidden;
+                color: #ffffff !important;
+                font-weight: 800;
+                letter-spacing: .01em;
+                border: 1px solid rgba(251, 191, 36, .65);
+                border-radius: 999px;
+                background: linear-gradient(115deg, #172554, #1e3a8a 55%, #172554);
+                box-shadow: 0 5px 18px rgba(30, 58, 138, .28);
+                transition: transform .25s ease, box-shadow .25s ease;
+                animation: autoApplyPulse 3.5s ease-in-out infinite;
+            }
 
-    color: #ffffff !important;
-    font-weight: 800;
-    letter-spacing: .01em;
+                .btn-autoapply::before {
+                    content: "";
+                    position: absolute;
+                    z-index: -1;
+                    top: -60%;
+                    left: -45%;
+                    width: 35%;
+                    height: 220%;
+                    transform: rotate(25deg);
+                    background: rgba(255, 255, 255, .25);
+                    filter: blur(2px);
+                    animation: autoApplyShine 4s ease-in-out infinite;
+                }
 
-    border: 1px solid rgba(251, 191, 36, .65);
-    border-radius: 999px;
+                .btn-autoapply:hover {
+                    color: #ffffff !important;
+                    transform: translateY(-2px);
+                    border-color: #fbbf24;
+                    box-shadow: 0 8px 24px rgba(30, 58, 138, .42);
+                }
 
-    background: linear-gradient(
-        115deg,
-        #172554,
-        #1e3a8a 55%,
-        #172554
-    );
-
-    box-shadow: 0 5px 18px rgba(30, 58, 138, .28);
-    transition: transform .25s ease, box-shadow .25s ease;
-    animation: autoApplyPulse 3.5s ease-in-out infinite;
-}
-
-.btn-autoapply::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    top: -60%;
-    left: -45%;
-    width: 35%;
-    height: 220%;
-    transform: rotate(25deg);
-    background: rgba(255, 255, 255, .25);
-    filter: blur(2px);
-    animation: autoApplyShine 4s ease-in-out infinite;
-}
-
-.btn-autoapply:hover {
-    color: #ffffff !important;
-    transform: translateY(-2px);
-    border-color: #fbbf24;
-    box-shadow: 0 8px 24px rgba(30, 58, 138, .42);
-}
-
-.autoapply-spark {
-    color: #fbbf24;
-    font-size: 1.05em;
-    line-height: 1;
-}
-
-@@keyframes autoApplyPulse {
-    0%, 100% {
-        box-shadow: 0 5px 18px rgba(30, 58, 138, .22);
-    }
-    50% {
-        box-shadow: 0 6px 23px rgba(251, 191, 36, .25);
-    }
-}
-
-@@keyframes autoApplyShine {
-    0%, 15% { left: -45%; }
-    65%, 100% { left: 130%; }
-}
-
-@@media (prefers-reduced-motion: reduce) {
-    .btn-autoapply,
-    .btn-autoapply::before {
-        animation: none;
-        transition: none;
-    }
-}
-
+            .autoapply-spark {
+                color: #fbbf24;
+                font-size: 1.05em;
+                line-height: 1;
+            }
 
             @@keyframes autoApplyPulse {
                 0%, 100% {
-                    box-shadow: 0 7px 22px rgba(37, 99, 235, .25);
+                    box-shadow: 0 5px 18px rgba(30, 58, 138, .22);
                 }
 
                 50% {
-                    box-shadow: 0 8px 28px rgba(124, 58, 237, .42);
+                    box-shadow: 0 6px 23px rgba(251, 191, 36, .25);
                 }
             }
 
             @@keyframes autoApplyShine {
-                0%, 18% {
+                0%, 15% {
                     left: -45%;
-                    opacity: 0;
                 }
 
-                28% {
-                    opacity: 1;
-                }
-
-                58%, 100% {
-                    left: 125%;
-                    opacity: 0;
+                65%, 100% {
+                    left: 130%;
                 }
             }
 
@@ -161,6 +124,7 @@
                 .btn-autoapply,
                 .btn-autoapply::before {
                     animation: none;
+                    transition: none;
                 }
             }
 
@@ -387,19 +351,6 @@
                 overflow-wrap: anywhere;
             }
 
-            .mobile-autoapply-link {
-                display: block;
-                margin: 5px 14px;
-                padding: 11px 14px;
-                border-radius: 12px;
-                color: #ffffff !important;
-                font-size: 14px;
-                font-weight: 800;
-                text-decoration: none;
-                background: linear-gradient(110deg, #5b21b6, #2563eb, #0891b2);
-                box-shadow: 0 5px 16px rgba(37, 99, 235, .2);
-            }
-
             .mobile-menu-link {
                 display: block;
                 padding: 8px 4px;
@@ -432,93 +383,204 @@
                 .nav-auth-item {
                     display: none;
                 }
+            }
 
-                .mobile-auth-section {
+            /* ==========================================
+                       SEARCH JOBS - PREMIUM NAVY & GOLD
+                       ========================================== */
+            .nav-job-search {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 9px;
+                padding: 9px 16px;
+                border-radius: 50px;
+                background: linear-gradient(115deg, #172554, #1e3a8a 55%, #172554);
+                color: #ffffff !important;
+                border: 1px solid rgba(251, 191, 36, .65);
+                font-weight: 700;
+                font-size: 14px;
+                text-decoration: none;
+                white-space: nowrap;
+                box-shadow: 0 5px 18px rgba(30, 58, 138, .28);
+                transition: all 0.3s ease;
+            }
+
+                .nav-job-search i {
+                    font-size: 14px;
+                    color: #fbbf24;
+                    transition: all 0.3s ease;
+                }
+
+                .nav-job-search:hover {
+                    background: linear-gradient(115deg, #1e3a8a, #2563eb 55%, #1e3a8a);
+                    color: #ffffff !important;
+                    border-color: #fbbf24;
+                    box-shadow: 0 8px 24px rgba(30, 58, 138, .42);
+                    transform: translateY(-2px);
+                }
+
+                    .nav-job-search:hover i {
+                        color: #fbbf24;
+                    }
+
+                .nav-job-search:focus-visible {
+                    outline: 3px solid rgba(251, 191, 36, .4);
+                    outline-offset: 3px;
+                }
+
+            @@media (prefers-reduced-motion: reduce) {
+                .nav-job-search,
+                .nav-job-search i {
+                    transition: none;
+                }
+
+                    .nav-job-search:hover {
+                        transform: none;
+                    }
+            }
+
+            /* ==========================================
+                       HERO CALL-TO-ACTION BUTTONS (mobile only)
+                       Hidden on laptop / desktop.
+                       ========================================== */
+            .hero-mobile-cta {
+                display: none;
+            }
+
+            @@media (max-width: 768px) {
+                .hero-mobile-cta {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 10px;
+                    width: 100%;
+                    margin: 0 0 20px;
+                }
+
+                .hero-cta-btn {
+                    position: relative;
+                    isolation: isolate;
+                    overflow: hidden;
                     display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 8px;
+                    padding: 15px 10px;
+                    border-radius: 14px;
+                    font-family: inherit;
+                    font-size: 14.5px;
+                    font-weight: 800;
+                    line-height: 1.1;
+                    letter-spacing: .01em;
+                    text-decoration: none;
+                    text-align: center;
+                    white-space: normal;
+                    -webkit-tap-highlight-color: transparent;
+                    transition: transform .2s ease, box-shadow .2s ease;
+                }
+
+                    .hero-cta-btn:active {
+                        transform: scale(.96);
+                    }
+                /* Post a Job - same navy & gold style as the AI button */
+                .hero-cta-post {
+                    color: #ffffff !important;
+                    background: linear-gradient(115deg, #172554, #1e3a8a 55%, #172554);
+                    border: 1px solid rgba(251, 191, 36, .75);
+                    box-shadow: 0 8px 20px rgba(30, 58, 138, .38);
+                }
+
+                    .hero-cta-post .hero-cta-ico {
+                        color: #fbbf24;
+                    }
+                /* Let AI Apply - navy with gold edge and a moving shine */
+                .hero-cta-ai {
+                    color: #ffffff !important;
+                    background: linear-gradient(115deg, #172554, #1e3a8a 55%, #172554);
+                    border: 1px solid rgba(251, 191, 36, .75);
+                    box-shadow: 0 8px 20px rgba(30, 58, 138, .38);
+                    animation: autoApplyPulse 3.5s ease-in-out infinite;
+                }
+
+                    .hero-cta-ai::before {
+                        content: "";
+                        position: absolute;
+                        z-index: -1;
+                        top: -60%;
+                        left: -45%;
+                        width: 35%;
+                        height: 220%;
+                        transform: rotate(25deg);
+                        background: rgba(255, 255, 255, .28);
+                        filter: blur(2px);
+                        animation: autoApplyShine 4s ease-in-out infinite;
+                    }
+
+                .hero-cta-spark {
+                    color: #fbbf24;
+                    font-size: 1.1em;
+                    line-height: 1;
                 }
             }
 
-            /* Highlighted Job Search Button */
-/* ==========================================
-   SEARCH JOBS - PREMIUM NAVY & GOLD
-   ========================================== */
+            /* Very small phones: stack the buttons */
+            @@media (max-width: 359px) {
+                .hero-mobile-cta {
+                    grid-template-columns: 1fr;
+                }
+            }
 
-.nav-job-search {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
+            @@media (prefers-reduced-motion: reduce) {
+                .hero-cta-ai,
+                .hero-cta-ai::before {
+                    animation: none;
+                }
+            }
 
-    padding: 9px 16px;
-    border-radius: 50px;
 
-    /* Default State - Navy Gradient */
-    background: linear-gradient(
-        115deg,
-        #172554,
-        #1e3a8a 55%,
-        #172554
-    );
+            
+            /* Mobile menu action buttons */
+            .mobile-nav-cta {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                padding: 12px 20px;
+                border-bottom: 1px solid #e5e7eb;
+            }
 
-    color: #ffffff !important;
-    border: 1px solid rgba(251, 191, 36, .65);
+                .mobile-nav-cta a {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    width: 100%;
+                    padding: 12px 16px;
+                    border-radius: 999px;
+                    font-size: 14px;
+                    font-weight: 800;
+                    text-decoration: none;
+                    text-align: center;
+                    color: #ffffff !important;
+                    background: linear-gradient(115deg, #172554, #1e3a8a 55%, #172554);
+                    border: 1px solid rgba(251, 191, 36, .75);
+                    box-shadow: 0 5px 18px rgba(30, 58, 138, .25);
+                    transition: transform .2s ease, box-shadow .2s ease;
+                }
 
-    font-weight: 700;
-    font-size: 14px;
-    text-decoration: none;
-    white-space: nowrap;
+                    .mobile-nav-cta a:hover {
+                        transform: translateY(-2px);
+                        border-color: #fbbf24;
+                        box-shadow: 0 8px 24px rgba(30, 58, 138, .4);
+                    }
 
-    box-shadow: 0 5px 18px rgba(30, 58, 138, .28);
-    transition: all 0.3s ease;
-}
-
-/* Search Icon */
-.nav-job-search i {
-    font-size: 14px;
-    color: #fbbf24;
-    transition: all 0.3s ease;
-}
-
-/* Hover State */
-.nav-job-search:hover {
-    background: linear-gradient(
-        115deg,
-        #1e3a8a,
-        #2563eb 55%,
-        #1e3a8a
-    );
-
-    color: #ffffff !important;
-    border-color: #fbbf24;
-
-    box-shadow: 0 8px 24px rgba(30, 58, 138, .42);
-    transform: translateY(-2px);
-}
-
-/* Hover Icon */
-.nav-job-search:hover i {
-    color: #fbbf24;
-}
-
-/* Keyboard Accessibility */
-.nav-job-search:focus-visible {
-    outline: 3px solid rgba(251, 191, 36, .4);
-    outline-offset: 3px;
-}
-
-/* Reduced Motion */
-@@media (prefers-reduced-motion: reduce) {
-    .nav-job-search,
-    .nav-job-search i {
-        transition: none;
-    }
-
-    .nav-job-search:hover {
-        transform: none;
-    }
-}
+                .mobile-nav-cta .mobile-ai-spark {
+                    color: #fbbf24;
+                    margin-right: 7px;
+                }
 
     </style>
+
+    <!-- Mobile fixes (must load AFTER style.css and the block above) -->
+    <link rel="stylesheet" href="~/css/mobile.css" asp-append-version="true" />
 
     @await RenderSectionAsync("Styles", required: false)
 </head>
@@ -537,12 +599,12 @@
                 <a asp-controller="Home"
                    asp-action="Index"
                    class="logo"
-                   aria-label="DubaiJobs Home">
+                   aria-label="HireJett Home">
 
-                    <div class="logo-mark" aria-hidden="true">D</div>
+                    <div class="logo-mark" aria-hidden="true">H</div>
 
                     <span class="logo-name">
-                        Dubai<span>Jobs</span>
+                        Hire<span>Jett</span>
                     </span>
 
                 </a>
@@ -550,22 +612,14 @@
                 <!-- Desktop Navigation -->
                 <ul class="nav-links" role="list">
 
-                   @*  <li>
+                    <li>
                         <a asp-controller="Home"
-                           asp-action="Index"
-                           asp-fragment="home">
-                            Home
+                           asp-action="BrowsJobs"
+                           class="nav-job-search">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <span>Search Jobs</span>
                         </a>
-                    </li> *@
-
-                  <li>
-    <a asp-controller="Home"
-       asp-action="BrowsJobs"
-       class="nav-job-search">
-        <i class="fa-solid fa-magnifying-glass"></i>
-        <span>Search Jobs</span>
-    </a>
-</li>
+                    </li>
 
                     <li>
                         <a asp-controller="Home"
@@ -675,7 +729,7 @@
 
                 </ul>
 
-                <!-- Header Buttons -->
+                <!-- Header Buttons (desktop only - hidden on mobile by mobile.css) -->
                 <div class="nav-cta">
 
                     <a href="@autoApplyUrl" class="btn btn-autoapply" aria-label="Explore AI-powered Auto Apply">
@@ -683,24 +737,7 @@
                         <span>Let AI Apply</span>
                     </a>
 
-                    @if (isLoggedIn)
-                    {
-                        <a asp-controller="Home"
-                           asp-action="dashboard"
-                           asp-route-view="post"
-                           class="btn btn-primary">
-                            Post a Job
-                        </a>
-                    }
-                    else
-                    {
-                        <a asp-area="Identity"
-                           asp-page="/Account/Login"
-                           asp-route-returnUrl="@postJobReturnUrl"
-                           class="btn btn-primary">
-                            Post a Job
-                        </a>
-                    }
+                    <a href="@postJobUrl" class="btn btn-primary">Post a Job</a>
 
                 </div>
 
@@ -722,16 +759,30 @@
 
         </div>
 
+       
         <!-- Mobile Navigation -->
         <nav class="mobile-nav"
              id="mobile-nav"
              aria-label="Mobile navigation">
 
+            <!-- Mobile action buttons -->
+            <div class="mobile-nav-cta">
+
+                <a href="@autoApplyUrl">
+                    <span class="mobile-ai-spark">✦</span>
+                    Let AI Apply
+                </a>
+
+                <a href="@postJobUrl">
+                    Post a Job
+                </a>
+
+            </div>
+
             <a asp-controller="Home" asp-action="Index">Home</a>
 
-            <a asp-controller="Home" asp-action="BrowsJobs">Jobs</a>
 
-            <a href="@autoApplyUrl" class="mobile-autoapply-link">✦ AI Auto Apply</a>
+            <a asp-controller="Home" asp-action="BrowsJobs">Jobs</a>
 
             <a asp-controller="Home"
                asp-action="Index"
@@ -763,13 +814,6 @@
                             <div class="mobile-user-email">@userEmail</div>
                         </div>
                     </div>
-
-                    <a asp-controller="Home"
-                       asp-action="dashboard"
-                       asp-route-view="post"
-                       class="mobile-menu-link">
-                        ➕ Post a Job
-                    </a>
 
                     <a asp-controller="Home"
                        asp-action="dashboard"
@@ -807,14 +851,14 @@
                 else
                 {
                     <span class="mobile-user-name">
-                        Hello! Welcome to DubaiJobs.
+                        Hello! Welcome to HireJett.
                     </span>
 
-                    <button type="button"
-                            class="btn btn-outline mobile-logout-button rounded-0 border"
-                            onclick="window.location.href='@Url.Page("/Account/Login", new { area = "Identity" })'">
+                    <a asp-area="Identity"
+                       asp-page="/Account/Login"
+                       class="btn btn-outline mobile-logout-button">
                         Sign In / Sign Up
-                    </button>
+                    </a>
                 }
 
             </div>
@@ -846,10 +890,10 @@
 
                     <div class="footer-brand-logo">
 
-                        <div class="logo-mark" aria-hidden="true">D</div>
+                        <div class="logo-mark" aria-hidden="true">H</div>
 
                         <span class="logo-name">
-                            Dubai<span>Jobs</span>
+                            Hire<span>Jett</span>
                         </span>
 
                     </div>
@@ -901,12 +945,6 @@
                             </a>
                         </li>
 
-                    @*     <li><a href="#">Career Advice</a></li>
-
-                        <li><a href="#">Resume Builder</a></li>
-
-                        <li><a href="#">Salary Guide</a></li> *@
-
                     </ul>
 
                 </div>
@@ -925,15 +963,9 @@
                             </a>
                         </li>
 
-                        <li><a href="#">Job Search</a></li>
+                        <li><a href="@browseJobsUrl">Job Search</a></li>
 
                         <li><a href="@autoApplyUrl">Auto Apply</a></li>
-
-                     @*    <li><a href="@autoApplyUrl">Pricing Plans</a></li> *@
-
-                       @*  <li><a href="#">Employer Branding</a></li>
-
-                        <li><a href="#">Recruitment API</a></li> *@
 
                     </ul>
 
@@ -979,26 +1011,13 @@
                             }
                         </li>
 
-
                         <li>
-                            
-                        <a asp-controller="Home"
-               asp-action="Index"
-               asp-fragment="contact">
-                Contact
-            </a>
-                           
-                        </li>
-
-                       @*  <li>
                             <a asp-controller="Home"
                                asp-action="Index"
                                asp-fragment="contact">
                                 Contact
                             </a>
-                        </li> *@
-
-                       @*  <li><a href="#">Blog</a></li> *@
+                        </li>
 
                     </ul>
 
@@ -1015,7 +1034,7 @@
                     © @DateTime.Now.Year
 
                     <a asp-controller="Home" asp-action="Index">
-                        DubaiJobs
+                        HireJett
                     </a>.
 
                     All rights reserved.

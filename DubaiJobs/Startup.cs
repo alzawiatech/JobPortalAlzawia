@@ -2,6 +2,7 @@ using DubaiJobs.Data;
 using DubaiJobs.Models;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -50,6 +51,15 @@ namespace DubaiJobs
             .AddEntityFrameworkStores<ApplicationDbContext>()
             .AddDefaultTokenProviders();
 
+            // Speed: in-memory cache (used by HomeController.Index for featured jobs)
+            services.AddMemoryCache();
+
+            // Speed: gzip/brotli compression for HTML, CSS and JS
+            services.AddResponseCompression(options =>
+            {
+                options.EnableForHttps = true;
+            });
+
             // MVC and Razor Pages
             services.AddControllersWithViews();
             services.AddRazorPages();
@@ -77,7 +87,20 @@ namespace DubaiJobs
 
             app.UseHttpsRedirection();
 
-            app.UseStaticFiles();
+            // Must come before static files so CSS/JS are compressed too
+            app.UseResponseCompression();
+
+            // Cache static files in the browser for 7 days.
+            // Safe because style.css, mobile.css and site.js use asp-append-version,
+            // so the URL changes automatically whenever the file changes.
+            app.UseStaticFiles(new StaticFileOptions
+            {
+                OnPrepareResponse = ctx =>
+                {
+                    ctx.Context.Response.Headers["Cache-Control"] =
+                        "public,max-age=604800";
+                }
+            });
 
             app.UseRouting();
 

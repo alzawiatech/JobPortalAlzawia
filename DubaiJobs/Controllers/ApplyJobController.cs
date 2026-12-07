@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -161,17 +162,12 @@ namespace DubaiJobs.Controllers
                     "Enter a valid phone number (7 to 15 digits).");
             }
 
-            // The cover letter arrives as formatted HTML from the editor.
+            // Cover letter is optional.
+            // Validate the character limit only when one is provided.
             var coverLength =
                 CoverLetterHtml.TextLength(model.CoverLetter);
 
-            if (coverLength == 0)
-            {
-                AddErrorIfNone(
-                    nameof(model.CoverLetter),
-                    "Cover letter is required.");
-            }
-            else if (coverLength > MaxCoverLetterLength)
+            if (coverLength > MaxCoverLetterLength)
             {
                 AddErrorIfNone(
                     nameof(model.CoverLetter),

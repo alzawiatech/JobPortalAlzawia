@@ -27,6 +27,11 @@
     Microsoft.AspNetCore.Html.IHtmlContent Icon(string n, int size = 28) =>
         new Microsoft.AspNetCore.Html.HtmlString($"<svg width=\"{size}\" height=\"{size}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">{icons[n]}</svg>");
 
+    // Flags: small 40px file for normal screens, 80px file only for high-density (retina) screens.
+    // The countries section and the payment popup use the SAME URLs, so the browser downloads each flag only once.
+    string Flag1x(string code) => $"https://flagcdn.com/w40/{code}.png";
+    string Flag2x(string code) => $"https://flagcdn.com/w80/{code}.png";
+
     // 6 countries in each region (24 countries total)
     var countries = new[]
     {
@@ -62,11 +67,17 @@
     // Candidate photos are loaded from wwwroot/images/1.jpg through 20.jpg.
     // Use only photos of candidates who have agreed to be featured.
     var successStories = Enumerable.Range(1, 20)
-        .Select(i => $"{i}.jpg")
+        .Select(i => $"{i}.webp")
         .ToList();
+
+    // Only the first few success stories are loaded; the rest load when the visitor taps "See more".
+    var initialStories = 8;
 }
 
 @section Styles {
+    <!-- Open the connection to the flag server early -->
+    <link rel="preconnect" href="https://flagcdn.com" />
+
     <style>
         /* Small additions only. Fonts, colours, buttons, section headers and cards come from style.css (same as the home page). */
         .aa-hero-actions {
@@ -305,6 +316,7 @@
                 object-fit: cover;
                 box-shadow: 0 1px 3px rgba(0,0,0,.14);
                 flex-shrink: 0;
+                background: #eef2f7;
             }
 
             .aa-country b {
@@ -727,6 +739,10 @@
             transition: .25s;
         }
 
+            .aa-story[hidden] {
+                display: none;
+            }
+
             .aa-story:hover {
                 transform: translateY(-5px);
                 box-shadow: 0 16px 34px rgba(20,36,61,.1);
@@ -734,9 +750,11 @@
 
             .aa-story img.p {
                 width: 100%;
+                height: auto;
                 aspect-ratio: 1/1;
                 object-fit: cover;
                 display: block;
+                background: #eef2f7; /* soft placeholder while the photo loads */
             }
 
             .aa-story .b {
@@ -849,12 +867,11 @@
                 white-space: nowrap;
             }
 
-        /* Modal */
+        /* Modal (no backdrop blur: it makes the popup slow to open on phones) */
         .aa-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(20,36,61,.6);
-            backdrop-filter: blur(4px);
+            background: rgba(20,36,61,.72);
             display: none;
             align-items: center;
             justify-content: center;
@@ -872,16 +889,17 @@
             max-width: 520px;
             max-height: 92vh;
             overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
             border-radius: 24px;
             padding: 28px;
             position: relative;
-            animation: aaPop .25s ease;
+            animation: aaPop .18s ease;
         }
 
         @@keyframes aaPop {
             from {
                 opacity: 0;
-                transform: translateY(14px) scale(.97);
+                transform: translateY(10px);
             }
 
             to {
@@ -1082,6 +1100,8 @@
             width: 100%;
             max-width: 260px;
             height: auto;
+            aspect-ratio: 1 / 1;
+            object-fit: contain;
             border-radius: 12px;
             background: #fff;
         }
@@ -1212,6 +1232,7 @@
                 height: 17px;
                 border-radius: 3px;
                 object-fit: cover;
+                background: #eef2f7;
             }
 
             .aa-check input {
@@ -1452,7 +1473,8 @@
                         @foreach (var c in region)
                         {
                             <div class="aa-country">
-                                <img src="https://flagcdn.com/w80/@(c.Code).png" alt="@c.Name flag" loading="lazy" />
+                                <img src="@Flag1x(c.Code)" srcset="@Flag2x(c.Code) 2x" width="36" height="25"
+                                     alt="@c.Name flag" decoding="async" />
                                 <b>@c.Name</b>
                             </div>
                         }
@@ -1478,16 +1500,25 @@
             </p>
         </div>
         <div class="aa-stories">
-            @foreach (var image in successStories)
+            @for (var i = 0; i < successStories.Count; i++)
             {
-                <div class="aa-story" data-aos="fade-up">
-                    <img class="p" src="@Url.Content("~/images/" + image)" alt="Successfully placed candidate" loading="lazy" />
+                var image = successStories[i];
+                <div class="aa-story" hidden="@(i >= initialStories ? "hidden" : null)">
+                    <img class="p" asp-append-version="true" src="~/images/@image" width="400" height="400"
+                         alt="Successfully placed candidate" loading="lazy" decoding="async" />
                     <div class="b">
                         <b>Successfully Placed</b>
                     </div>
                 </div>
             }
         </div>
+
+        @if (successStories.Count > initialStories)
+        {
+            <div class="aa-countries-cta">
+                <button type="button" class="btn btn-outline" id="aaMoreStories">See more success stories</button>
+            </div>
+        }
     </div>
 </section>
 
@@ -1739,7 +1770,7 @@
                         {
                             <label class="aa-check">
                                 <input type="checkbox" class="aa-country-check" value="@c.Name" />
-                                <img src="https://flagcdn.com/w80/@(c.Code).png" alt="" loading="lazy" />
+                                <img src="@Flag1x(c.Code)" srcset="@Flag2x(c.Code) 2x" width="24" height="17" alt="" decoding="async" />
                                 <span>@c.Name</span>
                             </label>
                         }
@@ -1802,7 +1833,10 @@
         <!-- STEP 3: scan QR and confirm -->
         <div class="aa-step" id="aaStep3" hidden>
             <div class="aa-qrbox">
-                <img src="~/images/payment-qr.jpg" alt="PhonePe QR code. Scan to pay" class="aa-qrimg" />
+                <!-- The QR loads with the page (not when the step opens), so it is already cached when needed.
+                     Keep the file small: about 300 x 300 px PNG. -->
+                <img src="~/images/payment-qr.webp" asp-append-version="true" width="260" height="260"
+                     alt="PhonePe QR code. Scan to pay" class="aa-qrimg" decoding="async" fetchpriority="high" />
                 <div class="aa-qramount">Pay exactly <strong id="aaQrAmount">₹0</strong></div>
                 <div class="aa-qrnote">Order ID: <span id="aaQrOrder"></span></div>
                 <a class="aa-qrapp" id="aaQrApp" href="#" hidden>Pay with UPI app (phone)</a>
@@ -2066,7 +2100,7 @@
                 if (num.length === 10) num = '91' + num;
                 var orderLink = location.origin + '/AutoApply/Status?orderCode=' + encodeURIComponent(currentOrder.orderCode);
                 document.getElementById('aaQrWa').href = 'https://wa.me/' + num +
-                    '?text=' + encodeURIComponent('My DubaiJobs Auto Apply order link: ' + orderLink);
+                    '?text=' + encodeURIComponent('My HireJett Auto Apply order link: ' + orderLink);
                 showStep(3);
             }
 
@@ -2107,6 +2141,15 @@
             document.getElementById('aaPayLater').addEventListener('click', function () {
                 if (currentOrder) window.location.href = '/AutoApply/Status?orderCode=' + encodeURIComponent(currentOrder.orderCode);
             });
+
+            // "See more success stories": reveals the remaining photos (they load only now)
+            var moreStories = document.getElementById('aaMoreStories');
+            if (moreStories) {
+                moreStories.addEventListener('click', function () {
+                    document.querySelectorAll('.aa-story[hidden]').forEach(function (s) { s.hidden = false; });
+                    moreStories.parentNode.removeChild(moreStories);
+                });
+            }
 
             // Reset the button if the browser restores this page from the back button.
             window.addEventListener('pageshow', function () {

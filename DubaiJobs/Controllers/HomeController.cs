@@ -3,6 +3,7 @@ using DubaiJobs.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -17,21 +18,48 @@ namespace DubaiJobs.Controllers
     {
         private readonly ILogger<HomeController> _logger;
         private readonly ApplicationDbContext _context;
+        private readonly IMemoryCache _cache;
 
         public HomeController(
             ILogger<HomeController> logger,
-            ApplicationDbContext context)
+            ApplicationDbContext context,
+            IMemoryCache cache)
         {
             _logger = logger;
             _context = context;
+            _cache = cache;
         }
 
+        // Home page: only the newest 6 jobs of each category, cached for 3 minutes
         public async Task<IActionResult> Index()
         {
-            var jobs = await _context.PostJobs
-                .AsNoTracking()
-                .OrderByDescending(j => j.PostedAt)
-                .ToListAsync();
+            var jobs = await _cache.GetOrCreateAsync("home-featured-jobs", async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(3);
+
+                return await _context.PostJobs
+                    .AsNoTracking()
+                    // keep a job only if fewer than 6 newer jobs exist in its category
+                    .Where(j => _context.PostJobs.Count(x => x.Category == j.Category
+                                                          && x.PostedAt > j.PostedAt) < 6)
+                    .OrderByDescending(j => j.PostedAt)
+                    .Select(j => new PostJobs
+                    {
+                        Id = j.Id,
+                        JobTitle = j.JobTitle,
+                        CompanyName = j.CompanyName,
+                        CompanyLogo = j.CompanyLogo,
+                        Category = j.Category,
+                        Location = j.Location,
+                        PostedAt = j.PostedAt,
+                        EmploymentType = j.EmploymentType,
+                        Workplace = j.Workplace,
+                        Skills = j.Skills,
+                        SalaryMin = j.SalaryMin,
+                        SalaryMax = j.SalaryMax
+                    })
+                    .ToListAsync();
+            });
 
             return View(jobs);
         }
