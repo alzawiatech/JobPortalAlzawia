@@ -37,6 +37,219 @@
     <link rel="stylesheet" href="~/css/browse-jobs.css" asp-append-version="true" />
 
     <style>
+
+
+
+
+        /* ===== MOBILE VIEW: nicer cards + View Details as a real button ===== */
+        @@media (max-width: 991.98px) {
+            /* Card layout */
+            .job-item {
+                padding: 16px !important;
+                border-radius: 14px !important;
+            }
+
+            .job-item-top {
+                display: grid !important;
+                grid-template-columns: 48px 1fr;
+                column-gap: 12px;
+                row-gap: 8px;
+                align-items: center;
+            }
+
+                .job-item-top .job-company-logo {
+                    width: 48px !important;
+                    height: 48px !important;
+                    min-width: 48px;
+                    border-radius: 10px;
+                    overflow: hidden;
+                }
+
+                    .job-item-top .job-company-logo img {
+                        width: 100%;
+                        height: 100%;
+                        object-fit: contain;
+                    }
+
+            .job-main-info {
+                min-width: 0;
+            }
+
+            .job-title-btn {
+                font-size: 16px !important;
+                line-height: 1.3;
+                word-break: break-word;
+            }
+
+            .job-department {
+                font-size: 13px !important;
+                flex-wrap: wrap;
+            }
+            /* Status chip goes on its own row, under the title block */
+            .job-item-top .job-status {
+                grid-column: 1 / -1;
+                justify-self: start;
+                font-size: 12px !important;
+                padding: 4px 12px;
+                border-radius: 999px;
+            }
+            /* Meta row wraps neatly */
+            .job-meta {
+                display: flex !important;
+                flex-wrap: wrap;
+                gap: 8px 14px;
+                margin-top: 12px;
+            }
+
+                .job-meta span {
+                    font-size: 13px !important;
+                }
+            /* Short description preview: max 3 lines */
+            .job-description-preview {
+                font-size: 14px !important;
+                line-height: 1.6 !important;
+                display: -webkit-box;
+                -webkit-line-clamp: 3;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+            }
+            /* Tags */
+            .job-category {
+                display: flex !important;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+            /* Bottom area: salary on top, full-width button below */
+            .job-item-bottom {
+                display: flex !important;
+                flex-direction: column;
+                align-items: stretch !important;
+                gap: 12px;
+                margin-top: 14px;
+                padding-top: 14px;
+                border-top: 1px solid #e5e7eb;
+            }
+
+            .job-salary {
+                font-size: 16px !important;
+            }
+                /* No salary: the empty salary area takes no space on mobile */
+                .job-salary:empty {
+                    display: none;
+                }
+            /* View Details -> proper full-width button */
+            .view-job-btn {
+                display: flex !important;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                width: 100%;
+                padding: 12px 18px !important;
+                background: #4f46e5 !important;
+                color: #ffffff !important;
+                border: none !important;
+                border-radius: 10px !important;
+                font-size: 15px !important;
+                font-weight: 600 !important;
+                text-decoration: none !important;
+                box-shadow: 0 2px 6px rgba(79, 70, 229, .25);
+                transition: background .2s ease, transform .1s ease;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+                .view-job-btn i {
+                    color: #ffffff !important;
+                }
+
+                .view-job-btn:active {
+                    background: #4338ca !important;
+                    transform: scale(.98);
+                }
+            /* Mobile details overlay */
+            .mobile-detail-header {
+                padding: 14px 16px !important;
+                position: sticky;
+                top: 0;
+                z-index: 5;
+                background: #ffffff;
+                border-bottom: 1px solid #e5e7eb;
+            }
+
+            #mobileDetailContent {
+                padding: 14px;
+            }
+
+                #mobileDetailContent .detail-company {
+                    align-items: center;
+                    gap: 12px;
+                }
+
+                    #mobileDetailContent .detail-company h2 {
+                        font-size: 18px !important;
+                    }
+
+                #mobileDetailContent .detail-meta {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 8px;
+                }
+                /* Salary box and Apply button stack nicely */
+                #mobileDetailContent .detail-salary-box,
+                #mobileDetailContent .detail-apply-area {
+                    display: flex !important;
+                    flex-direction: column;
+                    align-items: stretch !important;
+                    gap: 12px;
+                }
+
+                #mobileDetailContent .detail-apply-btn {
+                    display: flex !important;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 8px;
+                    width: 100%;
+                    padding: 13px 18px;
+                    border-radius: 10px;
+                    text-align: center;
+                }
+
+                #mobileDetailContent .detail-skills-wrap {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 6px;
+                }
+            /* Hero search stacks vertically on small screens */
+            .quick-search {
+                flex-direction: column !important;
+                gap: 10px !important;
+                padding: 12px !important;
+            }
+
+                .quick-search .search-divider {
+                    display: none !important;
+                }
+
+                .quick-search .search-input-group,
+                .quick-search #searchButton {
+                    width: 100%;
+                }
+
+            .browse-hero h1 {
+                font-size: 28px !important;
+            }
+        }
+
+        /* Extra small phones */
+        @@media (max-width: 480px) {
+            .job-item {
+                padding: 14px !important;
+            }
+
+            .job-title-btn {
+                font-size: 15px !important;
+            }
+        }
+
         /* Font only. Colours and design come from browse-jobs.css */
         .browse-hero, .browse-hero *:not(i),
         .browse-section, .browse-section *:not(i),
@@ -542,6 +755,9 @@
                             // Check whether the current user applied for this job.
                             var hasApplied = appliedJobIds.Contains(job.Id);
 
+                            // Salary is shown only when at least one of min/max is above 0 (hides "0 – 0").
+                            var hasSalary = job.SalaryMin > 0 || job.SalaryMax > 0;
+
                             <article class="job-item"
                                      data-id="@job.Id"
                                      data-title="@job.JobTitle"
@@ -632,11 +848,18 @@
                                 }
 
                                 <div class="job-item-bottom">
-                                    <div class="job-salary">
-                                        <small>AED</small>
-                                        @job.SalaryMin.ToString("N0") – @job.SalaryMax.ToString("N0")
-                                        <span class="salary-period">/ mo</span>
-                                    </div>
+                                    @if (hasSalary)
+                                    {
+                                        <div class="job-salary">
+                                            <small>AED</small>
+                                            @job.SalaryMin.ToString("N0") – @job.SalaryMax.ToString("N0")
+                                            <span class="salary-period">/ mo</span>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="job-salary"></div>
+                                    }
 
                                     <button type="button" class="view-job-btn">
                                         View Details
@@ -693,12 +916,19 @@
                                         </div>
 
                                         <div class="detail-salary-box">
-                                            <div>
-                                                <span class="salary-label">Estimated Monthly Salary</span>
-                                                <div class="salary-amount">
-                                                    AED @job.SalaryMin.ToString("N0") – @job.SalaryMax.ToString("N0")
+                                            @if (hasSalary)
+                                            {
+                                                <div>
+                                                    <span class="salary-label">Estimated Monthly Salary</span>
+                                                    <div class="salary-amount">
+                                                        AED @job.SalaryMin.ToString("N0") – @job.SalaryMax.ToString("N0")
+                                                    </div>
                                                 </div>
-                                            </div>
+                                            }
+                                            else
+                                            {
+                                                <div></div>
+                                            }
 
                                             @if (hasApplied)
                                             {

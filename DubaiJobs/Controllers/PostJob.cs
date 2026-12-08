@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Linq;
 using System.Threading.Tasks;
 using DubaiJobs.Data;
@@ -43,8 +42,7 @@ namespace DubaiJobs.Controllers
         // POST: /PostJob/Create
         [HttpPost("Create")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(
-            [FromBody] JobInput model)
+        public async Task<IActionResult> Create([FromBody] JobInput model)
         {
             if (model == null)
                 return BadRequest(new { message = "Invalid job details." });
@@ -52,11 +50,8 @@ namespace DubaiJobs.Controllers
             if (string.IsNullOrWhiteSpace(model.JobTitle))
                 return BadRequest(new { message = "Job title is required." });
 
-            if (model.SalaryMin < 0 ||
-                model.SalaryMax < model.SalaryMin)
-            {
-                return BadRequest(new { message = "Invalid salary range." });
-            }
+            //if (model.SalaryMin < 0 || model.SalaryMax < model.SalaryMin)
+            //    return BadRequest(new { message = "Invalid salary range." });
 
             var employerId = _userManager.GetUserId(User);
 
@@ -84,7 +79,6 @@ namespace DubaiJobs.Controllers
             };
 
             _context.PostJobs.Add(job);
-
             await _context.SaveChangesAsync();
 
             return Ok(new
@@ -97,9 +91,7 @@ namespace DubaiJobs.Controllers
         // PUT: /PostJob/Edit/1
         [HttpPut("Edit/{id:int}")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(
-            int id,
-            [FromBody] JobInput model)
+        public async Task<IActionResult> Edit(int id, [FromBody] JobInput model)
         {
             if (model == null)
                 return BadRequest(new { message = "Invalid job details." });
@@ -107,17 +99,13 @@ namespace DubaiJobs.Controllers
             if (string.IsNullOrWhiteSpace(model.JobTitle))
                 return BadRequest(new { message = "Job title is required." });
 
-            if (model.SalaryMin < 0 ||
-                model.SalaryMax < model.SalaryMin)
-            {
+            if (model.SalaryMin < 0 || model.SalaryMax < model.SalaryMin)
                 return BadRequest(new { message = "Invalid salary range." });
-            }
 
             var employerId = _userManager.GetUserId(User);
 
             var job = await _context.PostJobs
-                .FirstOrDefaultAsync(j =>
-                    j.Id == id && j.EmployerId == employerId);
+                .FirstOrDefaultAsync(j => j.Id == id && j.EmployerId == employerId);
 
             if (job == null)
                 return NotFound(new { message = "Job not found." });
@@ -151,29 +139,50 @@ namespace DubaiJobs.Controllers
             var employerId = _userManager.GetUserId(User);
 
             var job = await _context.PostJobs
-                .FirstOrDefaultAsync(j =>
-                    j.Id == id && j.EmployerId == employerId);
+                .FirstOrDefaultAsync(j => j.Id == id && j.EmployerId == employerId);
 
             if (job == null)
                 return NotFound(new { message = "Job not found." });
 
-            _context.PostJobs.Remove(job);
+            await using var transaction = await _context.Database.BeginTransactionAsync();
 
-            await _context.SaveChangesAsync();
+            try
+            {
+                // Child rows must be removed first, otherwise the
+                // FK_JobApplications_PostJobs_JobId constraint blocks the delete.
+                var applications = await _context.JobApplications
+                    .Where(a => a.JobId == id)
+                    .ToListAsync();
 
-            return Ok(new { message = "Job deleted successfully." });
+                if (applications.Count > 0)
+                    _context.JobApplications.RemoveRange(applications);
+
+                _context.PostJobs.Remove(job);
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return Ok(new { message = "Job deleted successfully." });
+            }
+            catch (DbUpdateException)
+            {
+                await transaction.RollbackAsync();
+
+                return StatusCode(409, new
+                {
+                    message = "This job could not be deleted because other records still depend on it. " +
+                              "You can close the listing instead."
+                });
+            }
         }
 
         // POST: /PostJob/ChangeStatus/1
         [HttpPost("ChangeStatus/{id:int}")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ChangeStatus(
-            int id,
-            [FromBody] StatusInput model)
+        public async Task<IActionResult> ChangeStatus(int id, [FromBody] StatusInput model)
         {
             if (model == null ||
-                (model.Status != "Active" &&
-                 model.Status != "Closed"))
+                (model.Status != "Active" && model.Status != "Closed"))
             {
                 return BadRequest(new { message = "Invalid job status." });
             }
@@ -181,8 +190,7 @@ namespace DubaiJobs.Controllers
             var employerId = _userManager.GetUserId(User);
 
             var job = await _context.PostJobs
-                .FirstOrDefaultAsync(j =>
-                    j.Id == id && j.EmployerId == employerId);
+                .FirstOrDefaultAsync(j => j.Id == id && j.EmployerId == employerId);
 
             if (job == null)
                 return NotFound(new { message = "Job not found." });
@@ -191,10 +199,7 @@ namespace DubaiJobs.Controllers
 
             await _context.SaveChangesAsync();
 
-            return Ok(new
-            {
-                message = "Job status updated successfully."
-            });
+            return Ok(new { message = "Job status updated successfully." });
         }
     }
 
@@ -225,6 +230,4 @@ namespace DubaiJobs.Controllers
     {
         public string Status { get; set; }
     }
-
-
 }

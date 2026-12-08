@@ -42,7 +42,7 @@
                               method="post"
                               asp-route-returnUrl="@Model.ReturnUrl">
 
-                            <!-- "Invalid login attempt." appears here in red -->
+                            <!-- Validation Summary -->
                             <div asp-validation-summary="ModelOnly"
                                  class="auth-alert"
                                  role="alert">
@@ -93,11 +93,20 @@
 
                             </div>
 
+                            <!-- Login Button -->
                             <button type="submit"
                                     class="btn btn-primary"
                                     style="width:100%; margin-top: var(--sp-6);">
-                                Log in
+                                Sign In
                             </button>
+
+                            <!-- Create New Account Button -->
+                            <a asp-page="./Register"
+                               asp-route-returnUrl="@Model.ReturnUrl"
+                               class="btn btn-primary"
+                               style="width:100%; margin-top: var(--sp-3); display:block; text-align:center;">
+                                Create New Account
+                            </a>
 
                         </form>
 

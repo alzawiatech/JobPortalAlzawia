@@ -349,15 +349,19 @@
                         </span>
                     </div>
 
-                    <div class="summary-detail">
-                        <span>💰</span>
+                    @* Salary row is shown only when min or max is above 0 (hides "0 – 0") *@
+                    @if (Model.Job.SalaryMin > 0 || Model.Job.SalaryMax > 0)
+                    {
+                        <div class="summary-detail">
+                            <span>💰</span>
 
-                        <span>
-                            AED @Model.Job.SalaryMin.ToString("N0")
-                            –
-                            AED @Model.Job.SalaryMax.ToString("N0")
-                        </span>
-                    </div>
+                            <span>
+                                AED @Model.Job.SalaryMin.ToString("N0")
+                                –
+                                AED @Model.Job.SalaryMax.ToString("N0")
+                            </span>
+                        </div>
+                    }
 
                     <div class="summary-divider"></div>
 

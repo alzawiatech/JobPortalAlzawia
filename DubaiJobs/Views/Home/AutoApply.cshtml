@@ -3,7 +3,6 @@
     var isLoggedIn = User.Identity?.IsAuthenticated == true;
     var loginUrl = Url.Page("/Account/Login", new { area = "Identity", returnUrl = Url.Action("AutoApply", "Home") }) ?? "/Identity/Account/Login";
 
-    // Clean line icons (same style as the Content Creator / AI icons on the home page)
     var icons = new Dictionary<string, string>
     {
         ["mail"] = "<rect x='3' y='5' width='18' height='14' rx='2'/><path d='M3 7l9 6 9-6'/>",
@@ -27,12 +26,9 @@
     Microsoft.AspNetCore.Html.IHtmlContent Icon(string n, int size = 28) =>
         new Microsoft.AspNetCore.Html.HtmlString($"<svg width=\"{size}\" height=\"{size}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">{icons[n]}</svg>");
 
-    // Flags: small 40px file for normal screens, 80px file only for high-density (retina) screens.
-    // The countries section and the payment popup use the SAME URLs, so the browser downloads each flag only once.
     string Flag1x(string code) => $"https://flagcdn.com/w40/{code}.png";
     string Flag2x(string code) => $"https://flagcdn.com/w80/{code}.png";
 
-    // 6 countries in each region (24 countries total)
     var countries = new[]
     {
         new { Region = "🌴 Gulf / Middle East", Name = "UAE", Code = "ae" },
@@ -64,22 +60,32 @@
         new { Region = "🌏 Asia", Name = "South Korea", Code = "kr" }
     };
 
-    // Candidate photos are loaded from wwwroot/images/1.jpg through 20.jpg.
-    // Use only photos of candidates who have agreed to be featured.
-    var successStories = Enumerable.Range(1, 20)
-        .Select(i => $"{i}.webp")
-        .ToList();
-
-    // Only the first few success stories are loaded; the rest load when the visitor taps "See more".
+    // Candidate photos: wwwroot/images/1.webp through 20.webp (only candidates who agreed to be featured).
+    var successStories = Enumerable.Range(1, 20).Select(i => $"{i}.webp").ToList();
     var initialStories = 8;
+
+    // What HireJett handles for the candidate (icon, title, text)
+    var handles = new[]
+    {
+        new { Icon = "file",     Title = "ATS-friendly resume rebuild",   Text = "We rewrite your CV in a clean, recruiter-friendly format that passes applicant-tracking systems." },
+        new { Icon = "target",   Title = "Role-wise keyword optimisation", Text = "Your CV is tuned with the exact keywords and skills hiring teams search for in your role." },
+        new { Icon = "globe",    Title = "Country-specific CV format",     Text = "Gulf, Europe, USA or Asia, each market expects a different CV style. We prepare it correctly." },
+        new { Icon = "edit",     Title = "Cover letter & email pitch",     Text = "We draft a professional email and cover letter that makes HRs open and read your profile." },
+        new { Icon = "building", Title = "Company & HR matching",          Text = "We match your profile to companies and HR contacts that actually hire for your role." },
+        new { Icon = "send",     Title = "Bulk outreach, handled for you", Text = "Your CV is sent to thousands of companies. No portals, no forms, no repeated typing." },
+        new { Icon = "clock",    Title = "HR follow-ups",                  Text = "We follow up with HR teams on your behalf so your application does not go cold." },
+        new { Icon = "monitor",  Title = "Delivery tracking",              Text = "We track every send, fix delivery problems and make sure your CV reaches the inbox." },
+        new { Icon = "chart",    Title = "Weekly progress report",         Text = "Every week you see where your CV was sent, what happened and what comes next." },
+        new { Icon = "compass",  Title = "Interview preparation",          Text = "When replies arrive, we guide you on common questions, salary talk and how to present yourself." },
+        new { Icon = "landmark", Title = "Profile & LinkedIn tips",        Text = "Simple tips to improve your online profile so recruiters who search for you find a strong one." },
+        new { Icon = "headset",  Title = "WhatsApp & email support",       Text = "A real team you can message when you have a question, from payment to interviews." }
+    };
 }
 
 @section Styles {
-    <!-- Open the connection to the flag server early -->
     <link rel="preconnect" href="https://flagcdn.com" />
 
     <style>
-        /* Small additions only. Fonts, colours, buttons, section headers and cards come from style.css (same as the home page). */
         .aa-hero-actions {
             display: flex;
             gap: 12px;
@@ -90,7 +96,7 @@
 
         .aa-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit,minmax(250px,1fr));
+            grid-template-columns: repeat(auto-fit,minmax(min(250px,100%),1fr));
             gap: 22px;
         }
 
@@ -128,6 +134,67 @@
                 line-height: 1.6;
             }
 
+        /* "What HireJett handles" grid */
+        #handles {
+            background: linear-gradient(180deg, #f8fafc 0%, #eef4ff 100%);
+        }
+
+        .aa-handles {
+            display: grid;
+            grid-template-columns: repeat(auto-fit,minmax(min(260px,100%),1fr));
+            gap: 20px;
+        }
+
+        .aa-handle {
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+            background: #fff;
+            border: 1px solid #e0e8f5;
+            border-radius: 18px;
+            padding: 22px;
+            transition: .25s;
+            height: 100%;
+        }
+
+            .aa-handle:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 18px 36px rgba(20,36,61,.1);
+                border-color: #93c5fd;
+            }
+
+            .aa-handle .hi {
+                flex: none;
+                width: 50px;
+                height: 50px;
+                border-radius: 14px;
+                background: linear-gradient(135deg,#dbeafe,#eff6ff);
+                color: #2563eb;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .aa-handle h3 {
+                font-family: var(--font-display,'Sora',sans-serif);
+                font-size: 1rem;
+                font-weight: 700;
+                color: #14243d;
+                margin: 0 0 5px;
+            }
+
+            .aa-handle p {
+                margin: 0;
+                color: #64748b;
+                font-size: .9rem;
+                line-height: 1.55;
+            }
+
+        .aa-handles-cta {
+            text-align: center;
+            margin-top: 30px;
+        }
+
         /* Monitoring band */
         .aa-monitor {
             background: #14243d;
@@ -135,10 +202,6 @@
             border-radius: 28px;
             padding: 48px 36px;
         }
-
-            .aa-monitor .section-label {
-                color: #93c5fd;
-            }
 
             .aa-monitor h2 {
                 font-family: var(--font-display,'Sora',sans-serif);
@@ -148,14 +211,13 @@
             }
 
         .aa-m-intro {
-            color: rgba(255,255,255,.72);
             max-width: 640px;
             margin-bottom: 30px;
         }
 
         .aa-mgrid {
             display: grid;
-            grid-template-columns: repeat(auto-fit,minmax(230px,1fr));
+            grid-template-columns: repeat(auto-fit,minmax(min(230px,100%),1fr));
             gap: 18px;
         }
 
@@ -183,12 +245,24 @@
                 margin-bottom: 4px;
             }
 
-            .aa-mitem span {
-                color: rgba(255,255,255,.7);
+        .aa-monitor, .aa-monitor .section-label, .aa-monitor h2, .aa-monitor .aa-mitem, .aa-monitor .aa-mitem b {
+            color: #fff;
+        }
+
+            .aa-monitor .section-label {
+                opacity: .96;
+            }
+
+            .aa-monitor .aa-m-intro, .aa-monitor .aa-mitem span {
+                color: rgba(255,255,255,.88);
                 font-size: .9rem;
             }
 
-        /* Countries section: subtle off-white canvas with the page's existing navy/blue palette */
+            .aa-monitor .aa-m-intro {
+                font-size: 1rem;
+            }
+
+        /* Countries */
         #countries {
             position: relative;
             overflow: hidden;
@@ -223,7 +297,6 @@
                 margin-right: auto;
             }
 
-        /* Four elegant region rows; country pills remain light and uncluttered */
         .aa-regions {
             display: block;
             width: 100%;
@@ -292,10 +365,10 @@
         .aa-country {
             display: inline-flex;
             align-items: center;
-            gap: 9px;
+            gap: 10px;
             flex: 0 0 auto;
-            min-height: 42px;
-            padding: 8px 13px;
+            min-height: 48px;
+            padding: 8px 14px;
             border: 1px solid #e7edf5;
             border-radius: 11px;
             background: #fff;
@@ -310,9 +383,9 @@
             }
 
             .aa-country img {
-                width: 27px;
-                height: 19px;
-                border-radius: 3px;
+                width: 36px;
+                height: 25px;
+                border-radius: 4px;
                 object-fit: cover;
                 box-shadow: 0 1px 3px rgba(0,0,0,.14);
                 flex-shrink: 0;
@@ -348,17 +421,22 @@
             }
 
             .aa-country {
-                min-height: 39px;
+                min-height: 42px;
                 padding: 7px 10px;
                 gap: 7px;
             }
+
+                .aa-country img {
+                    width: 34px;
+                    height: 24px;
+                }
 
                 .aa-country b {
                     font-size: 12.5px;
                 }
         }
 
-        /* Compact four-part proof bar: keeps all highlights on one line on desktop */
+        /* Hero stats */
         .hero-stats {
             display: flex;
             align-items: stretch;
@@ -394,39 +472,6 @@
                 flex: 0 0 1px;
             }
 
-        /* Larger, clearer country flags while keeping each region tidy */
-        .aa-country {
-            min-height: 48px;
-            padding: 8px 14px;
-            gap: 10px;
-        }
-
-            .aa-country img {
-                width: 36px;
-                height: 25px;
-                border-radius: 4px;
-            }
-
-        /* All copy in the navy monitoring panel is white for clear contrast */
-        .aa-monitor,
-        .aa-monitor .section-label,
-        .aa-monitor h2,
-        .aa-monitor .aa-m-intro,
-        .aa-monitor .aa-mitem,
-        .aa-monitor .aa-mitem b,
-        .aa-monitor .aa-mitem span {
-            color: #fff;
-        }
-
-            .aa-monitor .section-label {
-                opacity: .96;
-            }
-
-            .aa-monitor .aa-m-intro,
-            .aa-monitor .aa-mitem span {
-                color: rgba(255,255,255,.88);
-            }
-
         @@media (max-width: 767px) {
             .hero-stats {
                 display: grid;
@@ -442,14 +487,9 @@
                 .hero-stats .stat-divider {
                     display: none;
                 }
-
-            .aa-country img {
-                width: 34px;
-                height: 24px;
-            }
         }
 
-        /* Highlight the main starting-price CTA: orange, glowing pulse, shine sweep, moving arrow */
+        /* Hero CTA */
         .aa-hero-actions .btn.btn-primary {
             position: relative;
             overflow: hidden;
@@ -467,7 +507,6 @@
             animation: aaCtaPulse 2.2s ease-out infinite, aaCtaFloat 2.2s ease-in-out infinite;
         }
 
-            /* light streak that sweeps across the button */
             .aa-hero-actions .btn.btn-primary::after {
                 content: "";
                 position: absolute;
@@ -537,15 +576,6 @@
             }
         }
 
-        /* Respect people who turn animations off in their device settings */
-        @@media (prefers-reduced-motion: reduce) {
-            .aa-hero-actions .btn.btn-primary,
-            .aa-hero-actions .btn.btn-primary::after,
-            .aa-hero-actions .btn.btn-primary .aa-cta-arrow {
-                animation: none;
-            }
-        }
-
         .aa-sticky a {
             background: #f97316;
         }
@@ -554,47 +584,165 @@
                 background: #ea580c;
             }
 
-        /* Plans */
+        /* ═══════════ PRICING PLANS ═══════════ */
+        #plans {
+            position: relative;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 0%, #e8f0ff 0%, #f8fafc 55%);
+        }
+
         .aa-plans {
             display: grid;
-            grid-template-columns: repeat(auto-fit,minmax(280px,1fr));
-            gap: 24px;
+            grid-template-columns: repeat(auto-fit,minmax(min(290px,100%),1fr));
+            gap: 28px;
             align-items: stretch;
+            padding-top: 22px;
         }
 
         .aa-plan {
             position: relative;
             background: #fff;
-            border: 1px solid #e5e7eb;
-            border-radius: 24px;
-            padding: 32px 26px;
+            border: 1px solid #dbe4f0;
+            border-radius: 26px;
+            padding: 36px 26px 28px;
             display: flex;
             flex-direction: column;
-            transition: .25s;
+            transition: transform .25s ease, box-shadow .25s ease;
+            box-shadow: 0 10px 28px rgba(20,36,61,.06);
         }
 
             .aa-plan:hover {
-                transform: translateY(-6px);
-                box-shadow: 0 22px 44px rgba(20,36,61,.1);
+                transform: translateY(-8px);
+                box-shadow: 0 26px 52px rgba(20,36,61,.14);
             }
 
-            .aa-plan.popular {
-                border: 2px solid #2563eb;
-                box-shadow: 0 22px 48px rgba(37,99,235,.18);
+        .aa-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .aa-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 13px;
+            border-radius: 999px;
+            background: #fff7ed;
+            color: #c2410c;
+            border: 1px solid #fed7aa;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+            .aa-chip.blue {
+                background: #eff6ff;
+                color: #1d4ed8;
+                border-color: #bfdbfe;
             }
+
+        .aa-plan.popular {
+            background: linear-gradient(160deg, #14243d 0%, #1e3a8a 100%);
+            border: 2px solid #60a5fa;
+            color: #fff;
+            transform: scale(1.045);
+            z-index: 2;
+            animation: aaPlanGlow 2.4s ease-in-out infinite;
+        }
+
+            .aa-plan.popular:hover {
+                transform: scale(1.045) translateY(-8px);
+            }
+
+            .aa-plan.popular .aa-pname {
+                color: #93c5fd;
+            }
+
+            .aa-plan.popular .aa-price {
+                color: #fff;
+            }
+
+                .aa-plan.popular .aa-price small {
+                    color: rgba(255,255,255,.75);
+                }
+
+            .aa-plan.popular .aa-save {
+                color: #4ade80;
+            }
+
+            .aa-plan.popular .aa-list li {
+                color: rgba(255,255,255,.92);
+            }
+
+                .aa-plan.popular .aa-list li::before {
+                    background: #f97316;
+                    color: #fff;
+                }
+
+            .aa-plan.popular .aa-chip {
+                background: rgba(249,115,22,.18);
+                color: #fdba74;
+                border-color: rgba(249,115,22,.5);
+            }
+
+                .aa-plan.popular .aa-chip.blue {
+                    background: rgba(96,165,250,.18);
+                    color: #bfdbfe;
+                    border-color: rgba(147,197,253,.5);
+                }
+
+        .aa-plan.best {
+            border: 2px solid #f97316;
+            box-shadow: 0 16px 38px rgba(249,115,22,.16);
+        }
+
+        @@keyframes aaPlanGlow {
+            0%, 100% {
+                box-shadow: 0 22px 50px rgba(37,99,235,.35), 0 0 0 0 rgba(96,165,250,.55);
+            }
+
+            50% {
+                box-shadow: 0 26px 60px rgba(37,99,235,.5), 0 0 0 14px rgba(96,165,250,0);
+            }
+        }
 
         .aa-ribbon {
             position: absolute;
-            top: -14px;
+            top: -16px;
             left: 50%;
             transform: translateX(-50%);
-            background: #2563eb;
+            background: linear-gradient(135deg, #fb923c, #ea580c);
             color: #fff;
-            font-size: 12px;
+            font-size: 12.5px;
             font-weight: 800;
-            padding: 6px 16px;
+            letter-spacing: .04em;
+            padding: 8px 20px;
             border-radius: 999px;
             white-space: nowrap;
+            box-shadow: 0 8px 18px rgba(249,115,22,.45);
+            animation: aaRibbonBounce 1.8s ease-in-out infinite;
+        }
+
+            .aa-ribbon.blue {
+                background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+                box-shadow: 0 8px 18px rgba(37,99,235,.4);
+            }
+
+            .aa-ribbon.gray {
+                background: linear-gradient(135deg, #475569, #14243d);
+                box-shadow: 0 8px 18px rgba(20,36,61,.3);
+                animation: none;
+            }
+
+        @@keyframes aaRibbonBounce {
+            0%, 100% {
+                transform: translateX(-50%) translateY(0);
+            }
+
+            50% {
+                transform: translateX(-50%) translateY(-4px);
+            }
         }
 
         .aa-pname {
@@ -607,10 +755,11 @@
 
         .aa-price {
             font-family: var(--font-display,'Sora',sans-serif);
-            font-size: 2.8rem;
+            font-size: 3.1rem;
             font-weight: 800;
             color: #14243d;
-            margin: 10px 0 2px;
+            margin: 12px 0 2px;
+            line-height: 1.1;
         }
 
             .aa-price small {
@@ -622,19 +771,26 @@
         .aa-save {
             color: #16a34a;
             font-weight: 700;
-            font-size: 13px;
+            font-size: 13.5px;
             min-height: 20px;
         }
 
-        .aa-daily {
-            display: inline-block;
-            margin-top: 6px;
-            font-size: 12.5px;
-            font-weight: 700;
-            color: #1d4ed8;
-            background: #eff6ff;
-            border-radius: 999px;
-            padding: 3px 10px;
+        .aa-reach {
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: linear-gradient(135deg,#fff7ed,#ffedd5);
+            border: 1px dashed #fb923c;
+            color: #9a3412;
+            font-weight: 800;
+            font-size: 15px;
+            text-align: center;
+        }
+
+        .aa-plan.popular .aa-reach {
+            background: rgba(249,115,22,.16);
+            border-color: #fb923c;
+            color: #fed7aa;
         }
 
         .aa-list {
@@ -645,7 +801,7 @@
         }
 
             .aa-list li {
-                padding: 8px 0 8px 28px;
+                padding: 8px 0 8px 30px;
                 position: relative;
                 font-size: 14px;
                 color: #334155;
@@ -668,14 +824,20 @@
                     justify-content: center;
                 }
 
+                .aa-list li.hl {
+                    font-weight: 700;
+                }
+
         .aa-buy {
+            position: relative;
+            overflow: hidden;
             width: 100%;
             border: none;
             cursor: pointer;
-            padding: 15px;
+            padding: 16px;
             border-radius: 14px;
             font-weight: 800;
-            font-size: 15px;
+            font-size: 15.5px;
             background: #14243d;
             color: #fff;
             transition: .2s;
@@ -687,13 +849,47 @@
                 transform: translateY(-2px);
             }
 
-        .aa-plan.popular .aa-buy {
-            background: #2563eb;
+        .aa-plan.popular .aa-buy, .aa-plan.best .aa-buy {
+            background: linear-gradient(135deg, #fb923c 0%, #f97316 55%, #ea580c 100%);
+            box-shadow: 0 10px 24px rgba(249,115,22,.4);
+            animation: aaCtaPulse 2.2s ease-out infinite;
         }
 
-            .aa-plan.popular .aa-buy:hover {
-                background: #1d4ed8;
+            .aa-plan.popular .aa-buy::after, .aa-plan.best .aa-buy::after {
+                content: "";
+                position: absolute;
+                top: 0;
+                left: -70%;
+                width: 45%;
+                height: 100%;
+                background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent);
+                transform: skewX(-20deg);
+                animation: aaCtaShine 3.2s ease-in-out infinite;
+                pointer-events: none;
             }
+
+            .aa-plan.popular .aa-buy:hover, .aa-plan.best .aa-buy:hover {
+                background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+                transform: translateY(-2px) scale(1.03);
+            }
+
+        @@media (max-width: 900px) {
+            .aa-plan.popular {
+                transform: none;
+            }
+
+                .aa-plan.popular:hover {
+                    transform: translateY(-8px);
+                }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            .aa-hero-actions .btn.btn-primary, .aa-hero-actions .btn.btn-primary::after, .aa-hero-actions .btn.btn-primary .aa-cta-arrow,
+            .aa-plan.popular, .aa-ribbon, .aa-plan.popular .aa-buy, .aa-plan.best .aa-buy,
+            .aa-plan.popular .aa-buy::after, .aa-plan.best .aa-buy::after {
+                animation: none;
+            }
+        }
 
         .aa-pay-row {
             display: flex;
@@ -727,7 +923,7 @@
         /* Stories */
         .aa-stories {
             display: grid;
-            grid-template-columns: repeat(auto-fill,minmax(220px,1fr));
+            grid-template-columns: repeat(auto-fill,minmax(min(220px,100%),1fr));
             gap: 18px;
         }
 
@@ -754,7 +950,7 @@
                 aspect-ratio: 1/1;
                 object-fit: cover;
                 display: block;
-                background: #eef2f7; /* soft placeholder while the photo loads */
+                background: #eef2f7;
             }
 
             .aa-story .b {
@@ -763,28 +959,12 @@
             }
 
                 .aa-story .b b {
-                    display: block;
-                    color: #14243d;
-                    font-size: 14px;
-                }
-
-                .aa-story .b b {
                     display: flex;
                     align-items: center;
+                    justify-content: center;
                     gap: 8px;
                     color: #14243d;
-                }
-
-                    .aa-story .b b img {
-                        width: 20px;
-                        height: 14px;
-                        border-radius: 2px;
-                    }
-
-                .aa-story .b span {
-                    color: #64748b;
-                    font-size: 13px;
-                    display: block;
+                    font-size: 14px;
                 }
 
         /* FAQ */
@@ -845,29 +1025,58 @@
             background: #fff;
             border-top: 1px solid #e5e7eb;
             box-shadow: 0 -8px 24px rgba(15,23,42,.1);
-            padding: 10px 16px;
+            padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
             display: none;
+            transition: transform .25s ease;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
         }
 
-            .aa-sticky b {
+            .aa-sticky.is-hidden {
+                transform: translateY(110%);
+            }
+
+        .aa-sticky-text {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            line-height: 1.25;
+        }
+
+            .aa-sticky-text b {
                 font-family: var(--font-display,'Sora',sans-serif);
                 color: #14243d;
-            }
-
-            .aa-sticky a {
-                background: #2563eb;
-                color: #fff;
-                font-weight: 700;
-                padding: 11px 20px;
-                border-radius: 12px;
-                text-decoration: none;
+                font-size: 14.5px;
                 white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
             }
 
-        /* Modal (no backdrop blur: it makes the popup slow to open on phones) */
+            .aa-sticky-text small {
+                color: #15803d;
+                font-weight: 700;
+                font-size: 11.5px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+        .aa-sticky a {
+            flex: none;
+            color: #fff;
+            font-weight: 800;
+            padding: 12px 20px;
+            border-radius: 12px;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        section[id] {
+            scroll-margin-top: 76px;
+        }
+
+        /* Modal */
         .aa-overlay {
             position: fixed;
             inset: 0;
@@ -886,7 +1095,7 @@
         .aa-modal {
             background: #fff;
             width: 100%;
-            max-width: 520px;
+            max-width: 640px;
             max-height: 92vh;
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
@@ -945,77 +1154,6 @@
                 color: #2563eb;
                 font-family: var(--font-display,'Sora',sans-serif);
             }
-
-        .aa-methods {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-bottom: 16px;
-        }
-
-        .aa-method {
-            border: 2px solid #e5e7eb;
-            background: #fff;
-            border-radius: 12px;
-            padding: 12px;
-            cursor: pointer;
-            font-weight: 700;
-            font-size: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            font-family: inherit;
-        }
-
-            .aa-method.active {
-                border-color: #2563eb;
-                background: #eff6ff;
-                color: #1d4ed8;
-            }
-
-        .aa-pane {
-            display: none;
-        }
-
-            .aa-pane.active {
-                display: block;
-            }
-
-        .aa-upi-box {
-            text-align: center;
-            background: #eff6ff;
-            border: 1px dashed #93c5fd;
-            border-radius: 16px;
-            padding: 18px;
-            margin-bottom: 14px;
-        }
-
-        .aa-upi-num {
-            font-family: var(--font-display,'Sora',sans-serif);
-            font-size: 1.6rem;
-            font-weight: 800;
-            color: #14243d;
-        }
-
-        .aa-copy {
-            margin-top: 8px;
-            border: 1px solid #cbd5e1;
-            background: #fff;
-            border-radius: 8px;
-            padding: 6px 14px;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            font-family: inherit;
-        }
-
-        .aa-ol {
-            font-size: 13.5px;
-            color: #475569;
-            padding-left: 18px;
-            margin-bottom: 14px;
-        }
 
         .aa-field {
             margin-bottom: 12px;
@@ -1080,8 +1218,7 @@
             margin-bottom: 12px;
         }
 
-
-        /* QR payment step */
+        /* QR step */
         .aa-qrbox {
             display: flex;
             flex-direction: column;
@@ -1153,11 +1290,6 @@
                 margin-bottom: 6px;
             }
 
-        /* Checkout steps and country selection */
-        .aa-modal {
-            max-width: 640px;
-        }
-
         .aa-step[hidden] {
             display: none;
         }
@@ -1208,9 +1340,13 @@
             cursor: pointer;
         }
 
+            .aa-region-all[hidden] {
+                display: none;
+            }
+
         .aa-region-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill,minmax(160px,1fr));
+            grid-template-columns: repeat(auto-fill,minmax(min(160px,100%),1fr));
             gap: 8px;
         }
 
@@ -1368,7 +1504,6 @@
             margin-top: 6px;
         }
 
-        /* Floating payment help button */
         .aa-chat {
             position: fixed;
             right: 18px;
@@ -1399,13 +1534,37 @@
             }
 
             main {
-                padding-bottom: 64px;
+                padding-bottom: 96px;
+            }
+        }
+
+        @@media (max-width:600px) {
+            .aa-stories {
+                grid-template-columns: repeat(2, minmax(0,1fr));
+                gap: 12px;
+            }
+
+            .aa-modal {
+                padding: 20px 16px;
+                border-radius: 20px;
+            }
+
+            .aa-price {
+                font-size: 2.7rem;
+            }
+
+            .aa-plan {
+                padding: 34px 20px 24px;
+            }
+
+            .aa-handle {
+                padding: 18px;
             }
         }
     </style>
 }
 
-<!-- ════════ HERO (same structure as the home page) ════════ -->
+<!-- ════════ HERO ════════ -->
 <section id="home" aria-labelledby="aa-hero-title">
     <div class="hero-blob hero-blob-1" aria-hidden="true"></div>
     <div class="hero-blob hero-blob-2" aria-hidden="true"></div>
@@ -1419,27 +1578,27 @@
             </div>
 
             <h1 class="hero-title" id="aa-hero-title" data-aos="fade-up" data-aos-duration="700" data-aos-delay="100">
-                Get Your Resume to the <em>People Who Hire</em>
+                Get Your Resume to <em>Thousands of Companies</em> and the People Who Hire.
             </h1>
 
             <p class="hero-desc" data-aos="fade-up" data-aos-duration="700" data-aos-delay="200">
-                We send your resume directly to HRs and hiring managers of top companies in 24 high-paying job markets,
-                while our technical and HR team closely monitor every application. More eyes on your profile means more chances of landing the job.
+                HireJett rebuilds your CV, then sends it directly to HRs and hiring managers of thousands of companies in 24 high-paying job markets.
+                Our technical and HR team handle the outreach, follow-ups and tracking, so you can focus on your interviews.
             </p>
 
             <div class="aa-hero-actions" data-aos="fade-up" data-aos-duration="800" data-aos-delay="300">
-                <a href="#plans" class="btn btn-primary">🔥 Start Auto Apply – Only ₹299 <span class="aa-cta-arrow" aria-hidden="true">→</span></a>
+                <a href="#plans" class="btn btn-primary">Send CV to All our Partner Companies <span class="aa-cta-arrow" aria-hidden="true">→</span></a>
                 <a href="#how-it-works" class="btn btn-outline">See how it works</a>
             </div>
 
             <div class="hero-stats" data-aos="fade-up" data-aos-duration="700" data-aos-delay="400">
-                <div class="stat-item"><div class="stat-number">24</div><div class="stat-label">Top-Paying Countries</div></div>
+                <div class="stat-item"><div class="stat-number">1000s</div><div class="stat-label">of Companies Reached</div></div>
                 <div class="stat-divider" aria-hidden="true"></div>
-                <div class="stat-item"><div class="stat-number">Weekly</div><div class="stat-label">Progress Report</div></div>
+                <div class="stat-item"><div class="stat-number">24</div><div class="stat-label">Top-Paying Countries</div></div>
                 <div class="stat-divider" aria-hidden="true"></div>
                 <div class="stat-item"><div class="stat-number">Tech + HR</div><div class="stat-label">Team Monitoring</div></div>
                 <div class="stat-divider" aria-hidden="true"></div>
-                <div class="stat-item"><div class="stat-number">₹299</div><div class="stat-label">Starting Price</div></div>
+                <div class="stat-item"><div class="stat-number">₹599</div><div class="stat-label">Starting Price</div></div>
             </div>
 
         </div>
@@ -1460,7 +1619,6 @@
         <div class="aa-regions">
             @foreach (var region in countries.GroupBy(c => c.Region))
             {
-                var first = region.First();
                 <div class="aa-rcard" data-aos="fade-up">
                     <div class="aa-rhead">
                         <div class="category-icon">@Icon("globe")</div>
@@ -1489,7 +1647,7 @@
     </div>
 </section>
 
-
+<!-- ════════ SUCCESS STORIES ════════ -->
 <section id="stories" aria-labelledby="aa-story-title">
     <div class="container">
         <div class="section-header">
@@ -1522,6 +1680,36 @@
     </div>
 </section>
 
+<!-- ════════ WHAT HIREJETT HANDLES ════════ -->
+<section id="handles" aria-labelledby="aa-handles-title">
+    <div class="container">
+        <div class="section-header">
+            <div class="section-label" data-aos="fade-up">Everything Done For You</div>
+            <h2 class="section-title" id="aa-handles-title" data-aos="fade-up" data-aos-delay="50">12 Things HireJett Handles So You Don't Have To</h2>
+            <p class="section-subtitle" data-aos="fade-up" data-aos-delay="100">
+                From rebuilding your CV to following up with HRs, our team takes care of the hard parts of your overseas job search.
+            </p>
+        </div>
+
+        <div class="aa-handles">
+            @for (var i = 0; i < handles.Length; i++)
+            {
+                var h = handles[i];
+                <div class="aa-handle" data-aos="fade-up" data-aos-delay="@((i % 3) * 60)">
+                    <div class="hi">@Icon(h.Icon, 26)</div>
+                    <div>
+                        <h3>@h.Title</h3>
+                        <p>@h.Text</p>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="aa-handles-cta">
+            <a href="#plans" class="btn btn-primary">See Plans & Pricing →</a>
+        </div>
+    </div>
+</section>
 
 <!-- ════════ WHY IT WORKS ════════ -->
 <section aria-labelledby="aa-why-title">
@@ -1552,15 +1740,12 @@
             </div>
             <div class="aa-box" data-aos="fade-up" data-aos-delay="180">
                 <div class="category-icon cat-purple">@Icon("globe")</div>
-                <h3>24 countries, one plan</h3>
-                <p>Six high-paying markets in each of four regions, all from a single subscription.</p>
+                <h3>24 countries to choose from</h3>
+                <p>Six high-paying markets in each of four regions. Pick the countries that match your plan.</p>
             </div>
         </div>
     </div>
 </section>
-
-
-
 
 <!-- ════════ TECH & HR MONITORING ════════ -->
 <section style="padding-top:0;" aria-labelledby="aa-mon-title">
@@ -1610,7 +1795,7 @@
                 <div class="step-number">03</div>
                 <div class="step-icon">@Icon("send")</div>
                 <div class="step-title">We Reach the HRs</div>
-                <p class="step-desc">Your resume goes to HRs and hiring managers while our team monitors each application.</p>
+                <p class="step-desc">We rebuild your CV and send it to HRs and hiring managers while our team monitors each application.</p>
             </div>
             <div class="step-card" data-aos="fade-up" data-aos-delay="300">
                 <div class="step-number">04</div>
@@ -1622,74 +1807,140 @@
     </div>
 </section>
 
-<!-- ════════ PLANS ════════ -->
+<!-- ════════ HIREJETT PRIORITY PLANS ════════ -->
 <section id="plans" aria-labelledby="aa-plan-title">
     <div class="container">
+
         <div class="section-header">
-            <div class="section-label" data-aos="fade-up">Pricing</div>
-            <h2 class="section-title" id="aa-plan-title" data-aos="fade-up" data-aos-delay="50">Choose Your Auto Apply Plan</h2>
+            <div class="section-label" data-aos="fade-up">HireJett Priority Candidates</div>
+            <h2 class="section-title" id="aa-plan-title" data-aos="fade-up" data-aos-delay="50">Choose Your Job Search Plan</h2>
             <p class="section-subtitle" data-aos="fade-up" data-aos-delay="100">
-                Pay once. No auto-renewal. Weekly report and team monitoring in every plan.
+                Get your CV professionally rebuilt and sent to thousands of companies and hiring teams.
+                Our team tracks your applications, follows up and keeps you updated every week.
             </p>
         </div>
 
         <div class="aa-plans">
+
+            <!-- STARTER -->
             <div class="aa-plan" data-aos="fade-up" data-aos-delay="0">
-                <div class="aa-pname">Starter</div>
-                <div class="aa-price">₹299 <small>/ 1 month</small></div>
-                <div class="aa-save">Best way to try it out</div>
-                <span class="aa-daily">Only ~₹10 a day</span>
+                <div class="aa-ribbon gray">⚡ QUICK START</div>
+                <div class="aa-pname">HireJett Priority</div>
+                <div class="aa-price">₹599 <small>/ 1 month</small></div>
+                <div class="aa-save">Your first step towards better job opportunities</div>
+
+                <div class="aa-chips">
+                    <span class="aa-chip">🌍 1 Country</span>
+                    <span class="aa-chip blue">🎯 1 Job Role</span>
+                </div>
+
+                <div class="aa-reach">🏢 CV sent to 1000s of companies</div>
+
                 <ul class="aa-list">
-                    <li>Resume sent to HRs for 1 job role</li>
-                    <li>Up to 2 countries of your choice</li>
-                    <li>Up to 50 companies / month</li>
-                    <li>Tech &amp; HR team monitoring</li>
-                    <li>Weekly progress report by email</li>
+                    <li class="hl">CV sent to 1000s of companies &amp; HR teams</li>
+                    <li>1 preferred country, 1 target job role</li>
+                    <li>Professional ATS-friendly resume rebuilding</li>
+                    <li>Role-wise keyword optimisation</li>
+                    <li>Professional email pitch to HRs</li>
+                    <li>Company &amp; HR matching for your role</li>
+                    <li>Delivery tracking by HireJett team</li>
+                    <li>Weekly application status report</li>
                     <li>Email support</li>
                 </ul>
-                <button class="aa-buy" type="button" data-key="starter" data-plan="Starter (1 Month)" data-price="299">Buy Now</button>
+
+                <button class="aa-buy" type="button" data-key="starter" data-plan="HireJett Priority (1 Month)" data-price="599">
+                    Get Started – ₹599
+                </button>
             </div>
 
+            <!-- GROWTH -->
             <div class="aa-plan popular" data-aos="fade-up" data-aos-delay="100">
-                <div class="aa-ribbon">MOST POPULAR</div>
-                <div class="aa-pname">Growth</div>
+                <div class="aa-ribbon">🔥 MOST POPULAR</div>
+                <div class="aa-pname">HireJett Growth</div>
                 <div class="aa-price">₹799 <small>/ 3 months</small></div>
-                <div class="aa-save">Just ₹266 / month · Save 11%</div>
+                <div class="aa-save">Just ₹266 / month</div>
+
+                <div class="aa-chips">
+                    <span class="aa-chip">🌍 Up to 2 Countries</span>
+                    <span class="aa-chip blue">🎯 Up to 2 Job Roles</span>
+                </div>
+
+                <div class="aa-reach">🏢 CV sent to 2000s of companies</div>
+
                 <ul class="aa-list">
-                    <li>Up to 2 job roles</li>
-                    <li>Up to 6 countries of your choice</li>
-                    <li>Up to 150 companies / month</li>
-                    <li>HR resume review &amp; keyword tips</li>
-                    <li>Detailed weekly report</li>
+                    <li class="hl">CV sent to 2000s of companies &amp; HR teams</li>
+                    <li>Up to 2 preferred countries and 2 job roles</li>
+                    <li>Professional resume rebuilding &amp; optimisation</li>
+                    <li>Country-specific CV format for each market</li>
+                    <li>Cover letter &amp; email pitch preparation</li>
+                    <li>Priority recommendation to partner companies</li>
+                    <li>Assigned account manager</li>
+                    <li>Application tracking and HR follow-ups</li>
+                    <li>Detailed weekly application reports</li>
+                    <li>Resume keyword optimisation tips</li>
+                    <li>Profile &amp; LinkedIn improvement tips</li>
                     <li>Priority email &amp; WhatsApp support</li>
                 </ul>
-                <button class="aa-buy" type="button" data-key="growth" data-plan="Growth (3 Months)" data-price="799">Buy Now</button>
+
+                <button class="aa-buy" type="button" data-key="growth" data-plan="HireJett Growth (3 Months)" data-price="799">
+                    Choose Growth – ₹799 →
+                </button>
             </div>
 
-            <div class="aa-plan" data-aos="fade-up" data-aos-delay="200">
-                <div class="aa-pname">Global Pro</div>
-                <div class="aa-price">₹1,399 <small>/ 6 months</small></div>
-                <div class="aa-save">Just ₹233 / month · Save 22%</div>
+            <!-- GLOBAL PRIORITY -->
+            <div class="aa-plan best" data-aos="fade-up" data-aos-delay="200">
+                <div class="aa-ribbon blue">💎 BEST VALUE</div>
+                <div class="aa-pname">HireJett Global Priority</div>
+                <div class="aa-price">₹1,299 <small>/ 6 months</small></div>
+                <div class="aa-save">Just ₹217 / month</div>
+
+                <div class="aa-chips">
+                    <span class="aa-chip">🌍 Up to 4 Countries</span>
+                    <span class="aa-chip blue">🎯 Up to 3 Job Roles</span>
+                </div>
+
+                <div class="aa-reach">🏢 CV sent to 5000s+ companies</div>
+
                 <ul class="aa-list">
-                    <li>Up to 3 job roles</li>
-                    <li>All 24 supported countries</li>
-                    <li>Up to 300 companies / month</li>
-                    <li>HR resume review &amp; interview tips</li>
-                    <li>Weekly report with country-wise insights</li>
-                    <li>Cover-letter templates per country</li>
-                    <li>Priority support</li>
+                    <li class="hl">CV sent to 5000s+ companies &amp; HR teams</li>
+                    <li>Up to 4 preferred countries and 3 job roles</li>
+                    <li>Premium resume rebuilding &amp; optimisation</li>
+                    <li>Country-specific CV for every selected market</li>
+                    <li>Country-specific cover letters &amp; email pitches</li>
+                    <li>Top-priority candidate recommendations</li>
+                    <li>Dedicated priority account manager</li>
+                    <li>Regular HR follow-ups for better response</li>
+                    <li>Weekly country-wise application reports</li>
+                    <li>Interview preparation guidance</li>
+                    <li>Salary &amp; offer discussion guidance</li>
+                    <li>Profile &amp; LinkedIn improvement tips</li>
+                    <li>Priority support on WhatsApp &amp; email</li>
                 </ul>
-                <button class="aa-buy" type="button" data-key="pro" data-plan="Global Pro (6 Months)" data-price="1399">Buy Now</button>
+
+                <button class="aa-buy" type="button" data-key="pro" data-plan="HireJett Global Priority (6 Months)" data-price="1299">
+                    Choose Global Priority – ₹1,299 →
+                </button>
             </div>
+
         </div>
 
         <div class="aa-pay-row">
-            <span>@Icon("phone", 16) UPI</span><span>@Icon("card", 16) Credit / Debit Card</span><span>@Icon("shield", 16) One-time payment</span>
+            <span>@Icon("phone", 16) UPI</span>
+            <span>@Icon("card", 16) Credit / Debit Card</span>
+            <span>@Icon("shield", 16) Secure One-time Payment</span>
         </div>
+
         <p class="aa-note">
-            Auto Apply sends your resume to employers and reports the results. It does not guarantee interviews,
-            job offers, visas or employment. Limits shown are the maximum for each plan.
+            HireJett helps candidates improve their resumes, connects
+            suitable profiles with partner companies and hiring teams,
+            tracks applications and provides progress updates.
+            Company outreach numbers are approximate maximums for the plan period.
+            Recommendations and employer responses depend on candidate
+            suitability and hiring requirements. We do not guarantee
+            interviews, job offers, visas or employment.
+            No automatic renewal.
         </p>
+
     </div>
 </section>
 
@@ -1701,8 +1952,11 @@
             <h2 class="section-title" id="aa-faq-title" data-aos="fade-up" data-aos-delay="50">Frequently Asked Questions</h2>
         </div>
         <div class="aa-faq" data-aos="fade-up">
+            <details><summary>What does HireJett handle for me?</summary><p>We rebuild your CV, prepare your email pitch and cover letter, match your profile to companies and HRs, send your CV, follow up, track delivery and share a weekly report. Higher plans also include interview preparation and salary guidance.</p></details>
             <details><summary>What does the technical and HR team do?</summary><p>Our HR team reviews your resume and our technical team tracks delivery and responses, so your applications are monitored from start to finish.</p></details>
+            <details><summary>How many companies will my CV be sent to?</summary><p>The HireJett Priority plan reaches 1000s of companies, Growth reaches 2000s of companies and Global Priority reaches 5000s+ companies during the plan period, depending on the roles and countries you choose.</p></details>
             <details><summary>How do I start after paying?</summary><p>You choose your CV before paying. Once we confirm your payment, we contact you by email to collect your job preferences, then start sending.</p></details>
+            <details><summary>How many countries can I choose?</summary><p>The HireJett Priority plan covers 1 country, Growth covers up to 2 countries and Global Priority covers up to 4 countries.</p></details>
             <details><summary>Will the subscription renew automatically?</summary><p>No. Every plan is a one-time payment for the period shown. You decide whether to renew.</p></details>
             <details><summary>Can I change my target countries?</summary><p>Yes. Contact support and we will update your preferences within your plan's country limit.</p></details>
             <details><summary>Do you guarantee a job?</summary><p>No. We send your resume, monitor it and report the results, but hiring decisions are made by employers.</p></details>
@@ -1717,7 +1971,7 @@
             <div class="cta-content">
                 <h2 class="cta-title" id="cta-title">Your Next Job Could Be One Resume Away</h2>
                 <p class="cta-subtitle">
-                    Start Auto Apply for just ₹299 and let our team put your resume in front of top hiring companies.
+                    Start Auto Apply from just ₹599 and let our team put your resume in front of 1000s of hiring companies.
                 </p>
                 <div class="cta-buttons">
                     <a href="#plans" class="btn btn-accent">Choose a Plan</a>
@@ -1729,14 +1983,17 @@
 </section>
 
 <!-- Mobile sticky buy bar -->
-<div class="aa-sticky" aria-label="Quick buy">
-    <div><b>Auto Apply</b><br /><small>From ₹299 / month</small></div>
-    <a href="#plans">Buy Now</a>
+<div class="aa-sticky" id="aaSticky" aria-label="Quick buy">
+    <div class="aa-sticky-text">
+        <b>HireJett Assisted Hiring</b>
+        <small>More chances to get placed · From ₹599</small>
+    </div>
+    <a href="#plans" id="aaStickyBtn">Buy Now</a>
 </div>
 
 <!-- Payment help chat -->
 <a class="aa-chat" href="https://wa.me/918281846914?text=Hi%2C%20I%20need%20help%20with%20an%20Auto%20Apply%20payment."
-   target="_blank" rel="noopener">💬 Payment Help</a>
+   target="_blank" rel="noopener">💬  Help</a>
 
 <!-- PAYMENT MODAL -->
 <div class="aa-overlay" id="aaOverlay" role="dialog" aria-modal="true" aria-labelledby="aaModalTitle">
@@ -1750,9 +2007,9 @@
             <div class="aa-field">
                 <label for="aaPlanSelect">Plan</label>
                 <select id="aaPlanSelect" class="aa-select">
-                    <option value="starter" data-name="Starter (1 Month)" data-price="299" data-max="2">Starter – ₹299 (up to 2 countries)</option>
-                    <option value="growth" data-name="Growth (3 Months)" data-price="799" data-max="6">Growth – ₹799 (up to 6 countries)</option>
-                    <option value="pro" data-name="Global Pro (6 Months)" data-price="1399" data-max="24">Global Pro – ₹1,399 (all 24 countries)</option>
+                    <option value="starter" data-name="HireJett Priority (1 Month)" data-price="599" data-max="1">HireJett Priority – ₹599 (1 country, 1000s of companies)</option>
+                    <option value="growth" data-name="HireJett Growth (3 Months)" data-price="799" data-max="2">HireJett Growth – ₹799 (up to 2 countries, 2000s of companies)</option>
+                    <option value="pro" data-name="HireJett Global Priority (6 Months)" data-price="1299" data-max="4">HireJett Global Priority – ₹1,299 (up to 4 countries, 5000s+ companies)</option>
                 </select>
             </div>
 
@@ -1804,7 +2061,7 @@
             <button type="button" class="aa-submit" id="aaNext" disabled>Continue →</button>
         </div>
 
-        <!-- STEP 2: details and payment -->
+        <!-- STEP 2: details -->
         <div class="aa-step" id="aaStep2" hidden>
             @if (!isLoggedIn)
             {
@@ -1829,12 +2086,9 @@
             <button type="button" class="aa-back" id="aaBack">← Change plan or countries</button>
         </div>
 
-
         <!-- STEP 3: scan QR and confirm -->
         <div class="aa-step" id="aaStep3" hidden>
             <div class="aa-qrbox">
-                <!-- The QR loads with the page (not when the step opens), so it is already cached when needed.
-                     Keep the file small: about 300 x 300 px PNG. -->
                 <img src="~/images/payment-qr.webp" asp-append-version="true" width="260" height="260"
                      alt="PhonePe QR code. Scan to pay" class="aa-qrimg" decoding="async" fetchpriority="high" />
                 <div class="aa-qramount">Pay exactly <strong id="aaQrAmount">₹0</strong></div>
@@ -1882,6 +2136,7 @@
 
             function inr(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
             function plan() { return planSelect.options[planSelect.selectedIndex].dataset; }
+            function maxCountries() { return Number(plan().max); }
             function chosen() { return checks.filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); }
 
             var fileInput = document.getElementById('aaResume');
@@ -1931,24 +2186,33 @@
                 }
             }
 
+            // Updates the whole country selection UI according to the selected plan's limit.
             function refresh() {
-                var max = Number(plan().max);
+                var max = maxCountries();
 
                 // Moving to a smaller plan removes the extra selections.
                 checks.filter(function (c) { return c.checked; }).slice(max)
                     .forEach(function (c) { c.checked = false; });
 
                 var count = chosen().length;
-                checks.forEach(function (c) { c.disabled = !c.checked && count >= max; });
+
+                // 1-country plan: boxes stay clickable (clicking another country swaps the choice).
+                // Larger plans: remaining boxes are disabled once the limit is reached.
+                checks.forEach(function (c) {
+                    c.disabled = max > 1 && !c.checked && count >= max;
+                });
 
                 document.getElementById('aaPlanName').textContent = plan().name;
                 document.getElementById('aaPlanPrice').textContent = inr(plan().price);
+
                 document.getElementById('aaCount').textContent =
-                    count + ' of ' + max + ' countries selected' +
-                    (count >= max && max < 24 ? ' (plan limit reached)' : '');
+                    count + ' of ' + max + (max === 1 ? ' country' : ' countries') + ' selected' +
+                    (max > 1 && count >= max ? ' (plan limit reached)' : '');
+
                 document.getElementById('aaUploadBox').hidden = cvChoice() !== 'upload';
                 nextBtn.disabled = count === 0 || !cvReady();
 
+                // "Select region" only makes sense when the plan allows a whole region (6 countries).
                 document.querySelectorAll('.aa-region').forEach(function (r) {
                     var boxes = Array.prototype.slice.call(r.querySelectorAll('.aa-country-check'));
                     var all = boxes.every(function (c) { return c.checked; });
@@ -2001,13 +2265,22 @@
                     : '📄 Click here to choose your CV';
                 refresh();
             });
-            checks.forEach(function (c) { c.addEventListener('change', refresh); });
+
+            // For a 1-country plan, picking a new country replaces the old one.
+            checks.forEach(function (c) {
+                c.addEventListener('change', function () {
+                    if (maxCountries() === 1 && c.checked) {
+                        checks.forEach(function (o) { if (o !== c) o.checked = false; });
+                    }
+                    refresh();
+                });
+            });
 
             document.querySelectorAll('.aa-region-all').forEach(function (button) {
                 button.addEventListener('click', function () {
                     var boxes = Array.prototype.slice.call(button.closest('.aa-region').querySelectorAll('.aa-country-check'));
                     var select = !boxes.every(function (c) { return c.checked; });
-                    var max = Number(plan().max);
+                    var max = maxCountries();
                     boxes.forEach(function (c) {
                         if (!select) c.checked = false;
                         else if (!c.checked && chosen().length < max) c.checked = true;
@@ -2023,6 +2296,11 @@
                 e.preventDefault();
                 if (sending) return;
                 if (!chosen().length || !cvReady()) { showStep(1); return; }
+                if (chosen().length > maxCountries()) {
+                    showStep(1);
+                    showError('Your plan allows up to ' + maxCountries() + ' country(ies). Please adjust your selection.');
+                    return;
+                }
                 sending = true;
                 alertBox.style.display = 'none';
                 payBtn.disabled = true;
@@ -2142,7 +2420,7 @@
                 if (currentOrder) window.location.href = '/AutoApply/Status?orderCode=' + encodeURIComponent(currentOrder.orderCode);
             });
 
-            // "See more success stories": reveals the remaining photos (they load only now)
+            // "See more success stories"
             var moreStories = document.getElementById('aaMoreStories');
             if (moreStories) {
                 moreStories.addEventListener('click', function () {
@@ -2157,6 +2435,64 @@
                 payBtn.disabled = false;
                 payBtn.textContent = 'Proceed to Payment';
             });
+
+            // ───── Reliable in-page scrolling (fixes "needs two taps" on mobile) ─────
+            // Lazy images, animations and smooth-scroll can change the page height while it is scrolling,
+            // so the first tap stops short. We jump to the target, then correct the position until the layout settles.
+            var scrollCancelled = false;
+            ['touchstart', 'wheel', 'keydown'].forEach(function (ev) {
+                window.addEventListener(ev, function () { scrollCancelled = true; }, { passive: true });
+            });
+
+            function headerOffset() {
+                var h = document.querySelector('header, .navbar, nav.navbar, #header');
+                if (!h) return 0;
+                var pos = window.getComputedStyle(h).position;
+                return (pos === 'fixed' || pos === 'sticky') ? h.offsetHeight : 0;
+            }
+
+            function goTo(el) {
+                var root = document.documentElement;
+                var prevBehavior = root.style.scrollBehavior;
+                root.style.scrollBehavior = 'auto';
+                scrollCancelled = false;
+
+                function targetTop() {
+                    return Math.max(0, el.getBoundingClientRect().top + window.pageYOffset - headerOffset() - 8);
+                }
+
+                window.scrollTo(0, targetTop());
+                [120, 350, 700, 1200].forEach(function (t) {
+                    setTimeout(function () {
+                        if (scrollCancelled) return;
+                        var p = targetTop();
+                        if (Math.abs(window.pageYOffset - p) > 3) window.scrollTo(0, p);
+                    }, t);
+                });
+                setTimeout(function () { root.style.scrollBehavior = prevBehavior; }, 1300);
+            }
+
+            document.addEventListener('click', function (e) {
+                var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+                if (!a) return;
+                var href = a.getAttribute('href');
+                if (!href || href.length < 2) return;
+                var el = document.getElementById(href.slice(1));
+                if (!el) return;
+                if (overlay.classList.contains('open')) return;
+                e.preventDefault();
+                goTo(el);
+                try { history.replaceState(null, '', href); } catch (ignore) { }
+            });
+
+            // Hide the mobile "Buy Now" bar while the plans are already on screen.
+            var sticky = document.getElementById('aaSticky');
+            var plansSection = document.getElementById('plans');
+            if (sticky && plansSection && 'IntersectionObserver' in window) {
+                new IntersectionObserver(function (entries) {
+                    sticky.classList.toggle('is-hidden', entries[0].isIntersecting);
+                }, { threshold: 0.2 }).observe(plansSection);
+            }
 
             refresh();
             loadSavedCv();
