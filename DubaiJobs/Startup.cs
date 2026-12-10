@@ -69,6 +69,7 @@ namespace DubaiJobs
             services.AddHttpClient();
             services.AddSingleton<WhatsAppService>();
             services.AddHostedService<AutoApplyReminderService>();
+            services.AddHostedService<AdminSeedService>();
         }
 
         public void Configure(

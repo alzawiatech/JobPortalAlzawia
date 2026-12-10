@@ -4,7 +4,8 @@
 @{
     ViewData["Title"] = "Home Page";
 
-    var allJobs = (Model ?? Enumerable.Empty<DubaiJobs.Models.PostJobs>()).ToList();
+    // Only the 6 newest jobs are sent from the controller
+    var latestJobs = (Model ?? Enumerable.Empty<DubaiJobs.Models.PostJobs>()).ToList();
 
     // Browse page URL (same action used in the top menu)
     var browseUrl = Url.Action("BrowsJobs", "Home") ?? "/browse-jobs";
@@ -18,36 +19,14 @@
         : (Url.Page("/Account/Login", new { area = "Identity", returnUrl = postJobDashboardUrl }) ?? "/Identity/Account/Login");
     var autoApplyUrl = Url.Action("AutoApply", "Home") ?? "/Home/AutoApply";
 
-    // Latest 6 posted jobs of EACH category
-    var featuredByCategory = allJobs
-        .GroupBy(j => string.IsNullOrWhiteSpace(j.Category) ? "Other" : j.Category.Trim(),
-                 StringComparer.OrdinalIgnoreCase)
-        .OrderBy(g => g.Key)
-        .Select(g => new
-        {
-            Category = g.Key,
-            Jobs = g.OrderByDescending(j => j.PostedAt).Take(6).ToList()
-        })
-        .ToList();
-
-    var featuredJobs = featuredByCategory
-        .SelectMany(g => g.Jobs.Select(j => new { g.Category, Job = j }))
-        .ToList();
-
-    // The 6 newest jobs overall: these are what the "All Jobs" tab shows
-    var topIds = featuredJobs
-        .OrderByDescending(x => x.Job.PostedAt)
-        .Take(6)
-        .Select(x => x.Job.Id)
-        .ToHashSet();
-
-    // Search dropdown categories (static list + categories found in the database)
+    // Search dropdown categories (static list + categories found in the database, cached in the controller)
+    var dbCategories = ViewBag.Categories as List<string> ?? new List<string>();
     var searchCategories = new[]
         {
             "Technology", "Design & Creative", "Marketing", "Finance",
             "Healthcare", "Education", "Engineering", "Sales"
         }
-        .Concat(featuredByCategory.Select(c => c.Category))
+        .Concat(dbCategories)
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .OrderBy(c => c)
         .ToList();
@@ -254,7 +233,7 @@
 </section>
 
 <!-- ════════════════════════════════════════════
-     FEATURED JOBS (latest 6 of each category)
+     FEATURED JOBS (6 newest jobs)
 ════════════════════════════════════════════ -->
 <section id="jobs" aria-labelledby="jobs-title">
     <div class="container">
@@ -267,27 +246,13 @@
             </p>
         </div>
 
-        @if (featuredJobs.Any())
+        @if (latestJobs.Any())
         {
-            <!-- Category Tabs -->
-            <div class="jobs-tabs" data-aos="fade-up" data-aos-delay="150" role="tablist" aria-label="Job category filter">
-                <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-category="all">All Jobs</button>
-                @foreach (var group in featuredByCategory)
-                {
-                    <button type="button" class="tab-btn" role="tab" aria-selected="false"
-                            data-category="@group.Category">
-                        @group.Category
-                    </button>
-                }
-            </div>
-
             <!-- Jobs Grid -->
             <div class="jobs-grid" id="jobs-grid">
 
-                @foreach (var item in featuredJobs)
+                @foreach (var job in latestJobs)
                 {
-                    var job = item.Job;
-                    var isTop = topIds.Contains(job.Id);
                     var skills = string.IsNullOrWhiteSpace(job.Skills)
                         ? new string[0]
                         : job.Skills.Split(',', StringSplitOptions.RemoveEmptyEntries)
@@ -295,8 +260,7 @@
                                     .Take(2)
                                     .ToArray();
 
-                    <article class="job-card" data-category="@item.Category" data-top="@(isTop ? "1" : "0")"
-                             style="@(isTop ? "" : "display:none")">
+                    <article class="job-card">
                         <div class="job-card-header">
                             <div style="flex:1">
                                 <h3 class="job-title">@job.JobTitle</h3>
@@ -857,37 +821,6 @@
 </section>
 
 @section Scripts {
-    <script>
-        // Featured Jobs: category tab filtering
-        // "All Jobs" shows only the 6 newest overall (data-top="1");
-        // a category tab shows that category's 6 newest.
-        (function () {
-            const tabs = document.querySelectorAll('.jobs-tabs .tab-btn');
-            const cards = document.querySelectorAll('#jobs-grid .job-card');
-            if (!tabs.length || !cards.length) return;
-
-            tabs.forEach(function (tab) {
-                tab.addEventListener('click', function () {
-                    const selected = tab.getAttribute('data-category');
-
-                    tabs.forEach(function (t) {
-                        t.classList.remove('active');
-                        t.setAttribute('aria-selected', 'false');
-                    });
-                    tab.classList.add('active');
-                    tab.setAttribute('aria-selected', 'true');
-
-                    cards.forEach(function (card) {
-                        const show = selected === 'all'
-                            ? card.getAttribute('data-top') === '1'
-                            : card.getAttribute('data-category') === selected;
-                        card.style.display = show ? '' : 'none';
-                    });
-                });
-            });
-        })();
-    </script>
-
     <script>
         // Contact form: send via Web3Forms without page reload
         (function () {

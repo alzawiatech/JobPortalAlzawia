@@ -56,12 +56,13 @@ namespace DubaiJobs.Controllers
     public class AutoApplyController : Controller
     {
         // Prices and limits are decided HERE, never by the browser.
+        // These MUST match the plans shown on the Auto Apply page (Views/Home/AutoApply.cshtml).
         // If you change a plan, change the page too.
         private static readonly Dictionary<string, (string Name, int Price, int MaxCountries)> Plans = new()
         {
-            ["starter"] = ("Starter (1 Month)", 299, 2),
-            ["growth"] = ("Growth (3 Months)", 799, 6),
-            ["pro"] = ("Global Pro (6 Months)", 1399, 24)
+            ["starter"] = ("HireJett Priority (1 Month)", 599, 1),
+            ["growth"] = ("HireJett Growth (3 Months)", 799, 2),
+            ["pro"] = ("HireJett Global Priority (6 Months)", 1299, 4)
         };
 
         private static readonly HashSet<string> SupportedCountries = new()
@@ -427,10 +428,11 @@ namespace DubaiJobs.Controllers
                 report["2_Resume_folder_writable"] = "FAILED: " + ex.GetBaseException().Message;
             }
 
-            var qr = Path.Combine(_environment.WebRootPath ?? "", "images", "payment-qr.jpg");
+            // The Auto Apply page shows ~/images/payment-qr.webp
+            var qr = Path.Combine(_environment.WebRootPath ?? "", "images", "payment-qr.webp");
             report["3_QR_image"] = System.IO.File.Exists(qr)
                 ? "OK"
-                : "MISSING: put the QR image at wwwroot/images/payment-qr.jpg";
+                : "MISSING: put the QR image at wwwroot/images/payment-qr.webp";
 
             report["4_WhatsApp"] = _whatsApp.IsEnabled
                 ? "Enabled (PhoneNumberId and AccessToken are set)"

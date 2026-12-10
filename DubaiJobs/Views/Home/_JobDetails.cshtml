@@ -1,0 +1,148 @@
+﻿@model DubaiJobs.Models.PostJobs
+
+@{
+    var hasApplied = ViewBag.HasApplied == true;
+    var hasSalary = Model.SalaryMin > 0 || Model.SalaryMax > 0;
+
+    var defaultLogoSvg =
+        "<svg viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg' aria-hidden='true' focusable='false'>" +
+        "<rect width='48' height='48' fill='#4f46e5'/>" +
+        "<circle cx='38' cy='10' r='14' fill='#7c3aed' fill-opacity='.55'/>" +
+        "<rect x='13' y='10' width='22' height='29' rx='2.5' fill='#ffffff'/>" +
+        "<rect x='17' y='15' width='5' height='5' rx='1' fill='#c7d2fe'/>" +
+        "<rect x='26' y='15' width='5' height='5' rx='1' fill='#c7d2fe'/>" +
+        "<rect x='17' y='23' width='5' height='5' rx='1' fill='#c7d2fe'/>" +
+        "<rect x='26' y='23' width='5' height='5' rx='1' fill='#c7d2fe'/>" +
+        "<rect x='20.5' y='31' width='7' height='8' rx='1.5' fill='#f59e0b'/>" +
+        "</svg>";
+}
+
+<div class="detail-header-card">
+    <div class="detail-company">
+        <div class="job-company-logo">
+            @if (!string.IsNullOrEmpty(Model.CompanyLogo))
+            {
+                <img src="@Model.CompanyLogo" alt="@Model.CompanyName Logo" loading="lazy"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                <span class="default-logo" style="display:none;">@Html.Raw(defaultLogoSvg)</span>
+            }
+            else
+            {
+                <span class="default-logo">@Html.Raw(defaultLogoSvg)</span>
+            }
+        </div>
+
+        <div>
+            <h2>@Model.JobTitle</h2>
+            <p class="detail-company-name">
+                @Model.CompanyName
+                @if (!string.IsNullOrWhiteSpace(Model.Department))
+                {
+                    <span> • @Model.Department</span>
+                }
+            </p>
+        </div>
+    </div>
+
+    <div class="detail-meta">
+        <span class="meta-pill">
+            <i class="bi bi-geo-alt"></i>
+            @(string.IsNullOrWhiteSpace(Model.Location) ? "Dubai, UAE" : Model.Location)
+        </span>
+        <span class="meta-pill"><i class="bi bi-briefcase"></i> @Model.EmploymentType</span>
+        <span class="meta-pill"><i class="bi bi-laptop"></i> @Model.Workplace</span>
+        <span class="meta-pill">
+            <i class="bi bi-calendar3"></i> Posted @Model.PostedAt.ToString("dd MMM yyyy")
+        </span>
+    </div>
+
+    <div class="detail-salary-box">
+        @if (hasSalary)
+        {
+            <div>
+                <span class="salary-label">Estimated Monthly Salary</span>
+                <div class="salary-amount">
+                    AED @Model.SalaryMin.ToString("N0") – @Model.SalaryMax.ToString("N0")
+                </div>
+            </div>
+        }
+        else
+        {
+            <div></div>
+        }
+
+        @if (hasApplied)
+        {
+            <button type="button" class="detail-apply-btn top-apply already-applied-btn" disabled>
+                <i class="bi bi-check-circle-fill"></i> Already Applied
+            </button>
+        }
+        else
+        {
+            <a class="detail-apply-btn top-apply"
+               href="@Url.Action("Apply", "ApplyJob", new { jobId = Model.Id })">
+                Apply Now <i class="bi bi-box-arrow-up-right"></i>
+            </a>
+        }
+    </div>
+</div>
+
+<div class="detail-body">
+    <h3>Job Description</h3>
+    <div class="job-full-description">
+        @Html.Raw(System.Net.WebUtility.HtmlDecode(Model.Description ?? string.Empty))
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Category))
+    {
+        <h3>Job Category</h3>
+        <p><span class="tag-category">@Model.Category</span></p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.Skills))
+    {
+        <h3>Required Skills</h3>
+        <div class="detail-skills-wrap">
+            @foreach (var skill in Model.Skills.Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                <span class="tag-skill">@skill.Trim()</span>
+            }
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.CompanyWebsite))
+    {
+        <h3>Company Website</h3>
+        <p>
+            <a href="@Model.CompanyWebsite" target="_blank" rel="noopener noreferrer" class="company-link">
+                <i class="bi bi-globe"></i> Visit Company Website
+            </a>
+        </p>
+    }
+</div>
+
+<div class="detail-apply-area">
+    <div>
+        <strong>
+            @(hasApplied ? "You have already applied for this job!" : "Ready to take the next step?")
+        </strong>
+        <p>
+            @(hasApplied
+                ? "Your application has already been submitted to this employer."
+                : $"Submit your application directly to {Model.CompanyName}.")
+        </p>
+    </div>
+
+    @if (hasApplied)
+    {
+        <button type="button" class="detail-apply-btn already-applied-btn" disabled>
+            <i class="bi bi-check-circle-fill"></i> Already Applied
+        </button>
+    }
+    else
+    {
+        <a class="detail-apply-btn" href="@Url.Action("Apply", "ApplyJob", new { jobId = Model.Id })">
+            Apply Now <i class="bi bi-arrow-right"></i>
+        </a>
+    }
+</div>

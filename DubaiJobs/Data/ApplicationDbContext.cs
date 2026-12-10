@@ -77,6 +77,37 @@ namespace DubaiJobs.Data
                 .Property(j => j.Status)
                 .HasMaxLength(50);
 
+            // ---- SPEED: indexes so MySQL does not scan the whole table ----
+            // MySQL cannot index an unlimited "longtext" column, so these two
+            // columns get a maximum length first.
+            builder.Entity<PostJobs>()
+                .Property(j => j.Category)
+                .HasMaxLength(100);
+
+            builder.Entity<PostJobs>()
+                .Property(j => j.EmployerId)
+                .HasMaxLength(255);
+
+            // Default list: newest first
+            builder.Entity<PostJobs>()
+                .HasIndex(j => j.PostedAt);
+
+            // Salary sorting
+            builder.Entity<PostJobs>()
+                .HasIndex(j => j.SalaryMax);
+
+            builder.Entity<PostJobs>()
+                .HasIndex(j => j.SalaryMin);
+
+            // Home page: "newest 6 per category"
+            builder.Entity<PostJobs>()
+                .HasIndex(j => new { j.Category, j.PostedAt });
+
+            // Employer dashboard: "my jobs"
+            builder.Entity<PostJobs>()
+                .HasIndex(j => j.EmployerId);
+
+
             // ---------------------------------
             // Candidate Profile configuration
             // ---------------------------------

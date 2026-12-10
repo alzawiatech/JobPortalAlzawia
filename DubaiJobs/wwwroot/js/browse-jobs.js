@@ -1,8 +1,9 @@
 ﻿document.addEventListener("DOMContentLoaded", function () {
 
+    // ------------------------------------------------------------
+    // ELEMENTS
+    // ------------------------------------------------------------
     const jobList = document.getElementById("jobList");
-    const jobCount = document.getElementById("jobCount");
-    const noJobs = document.getElementById("noJobs");
 
     const keywordSearch = document.getElementById("keywordSearch");
     const locationSearch = document.getElementById("locationSearch");
@@ -28,486 +29,179 @@
     const mobileDetailContent = document.getElementById("mobileDetailContent");
     const closeJobDetails = document.getElementById("closeJobDetails");
 
-    const pagination = document.getElementById("jobPagination");
-    const pageNumbers = document.getElementById("pageNumbers");
-    const prevPage = document.getElementById("prevPage");
-    const nextPage = document.getElementById("nextPage");
-    const paginationInfo = document.getElementById("paginationInfo");
+    // URL used to load one job, e.g. /Home/JobDetails  (set in the .cshtml)
+    const detailsUrl = jobList ? jobList.dataset.detailsUrl : "";
 
-    // Pagination settings
-    const jobsPerPage = 6;
-    let currentPage = 1;
+    // Details already loaded once (so a second click is instant)
+    const detailsCache = new Map();
 
-    // Keep the original job cards for filtering and sorting.
-    const allJobs = Array.from(
-        jobList.querySelectorAll(".job-item")
-    );
+    // Used to ignore slow answers when the user clicks another job quickly
+    let latestRequestedId = null;
 
-    let filteredJobs = [...allJobs];
-
-    // --------------------------------------------------
-    // HELPER FUNCTIONS
-    // --------------------------------------------------
-
-    function getValue(element) {
-        return element ? element.value.trim().toLowerCase() : "";
-    }
-
-    function getCheckedFilters(filterName) {
-        return Array.from(
-            document.querySelectorAll(
-                `.job-filter[data-filter="${filterName}"]:checked`
-            )
-        ).map(input => input.value.toLowerCase());
-    }
-
-    function getSalary(job, attribute) {
-        const value = parseFloat(job.dataset[attribute]);
-        return Number.isFinite(value) ? value : 0;
-    }
-
+    // ------------------------------------------------------------
+    // HELPERS
+    // ------------------------------------------------------------
     function isMobileLayout() {
         return window.matchMedia("(max-width: 1250px)").matches;
     }
 
     function closeMobileDetails() {
-        mobileDetailOverlay.classList.remove("open");
+        if (mobileDetailOverlay) mobileDetailOverlay.classList.remove("open");
         document.body.style.overflow = "";
     }
 
-    // --------------------------------------------------
-    // OPEN JOB DETAILS
-    // --------------------------------------------------
+    function getChecked(filterName) {
+        return Array.from(
+            document.querySelectorAll('.job-filter[data-filter="' + filterName + '"]:checked')
+        ).map(function (input) { return input.value; });
+    }
 
-    function openJobDetails(job) {
+    // ------------------------------------------------------------
+    // FILTERS / SEARCH / SORT  ->  reload the page with ?query
+    // The SERVER does the filtering, sorting and paging.
+    // ------------------------------------------------------------
+    function goToResults() {
+        const params = new URLSearchParams();
 
-        if (!job) return;
+        function add(key, value) {
+            if (value !== undefined && value !== null && String(value).trim() !== "") {
+                params.append(key, String(value).trim());
+            }
+        }
 
-        // Highlight the selected job.
-        allJobs.forEach(item => {
-            item.classList.remove("selected");
+        add("keyword", keywordSearch ? keywordSearch.value : "");
+        add("location", locationSearch ? locationSearch.value : "");
+        add("category", categoryFilter ? categoryFilter.value : "");
+        add("minSalary", minSalary ? minSalary.value : "");
+        add("maxSalary", maxSalary ? maxSalary.value : "");
+
+        if (sortJobs && sortJobs.value !== "recent") {
+            add("sort", sortJobs.value);
+        }
+
+        getChecked("employment").forEach(function (v) { add("employment", v); });
+        getChecked("workplace").forEach(function (v) { add("workplace", v); });
+
+        // No "page" value = page 1
+        const query = params.toString();
+        window.location.href = window.location.pathname + (query ? "?" + query : "");
+    }
+
+    if (searchButton) searchButton.addEventListener("click", goToResults);
+    if (applyFilters) applyFilters.addEventListener("click", goToResults);
+    if (sortJobs) sortJobs.addEventListener("change", goToResults);
+
+    // Press Enter inside the search boxes
+    [keywordSearch, locationSearch, categoryFilter, minSalary, maxSalary].forEach(function (input) {
+        if (!input) return;
+        input.addEventListener("keydown", function (event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                goToResults();
+            }
         });
+    });
 
-        job.classList.add("selected");
+    // Clear all = open the page with no filters
+    if (clearFilters) {
+        clearFilters.addEventListener("click", function () {
+            window.location.href = window.location.pathname;
+        });
+    }
 
-        const template = job.querySelector(".job-details-template");
-
-        if (!template) return;
-
-        const detailsHTML = template.innerHTML;
-
+    // ------------------------------------------------------------
+    // OPEN JOB DETAILS (loads ONE job from the server when clicked)
+    // ------------------------------------------------------------
+    function showDetails(html) {
         if (isMobileLayout()) {
-            mobileDetailContent.innerHTML = detailsHTML;
+            mobileDetailContent.innerHTML = html;
             mobileDetailOverlay.classList.add("open");
             document.body.style.overflow = "hidden";
         } else {
-            detailContent.innerHTML = detailsHTML;
-
-            if (detailPlaceholder) {
-                detailPlaceholder.style.display = "none";
-            }
-
+            detailContent.innerHTML = html;
+            if (detailPlaceholder) detailPlaceholder.style.display = "none";
             jobDetailPanel.scrollTop = 0;
         }
     }
 
-    // Use one delegated click handler for the job cards.
-    jobList.addEventListener("click", function (event) {
+    function showLoading() {
+        const html = '<div class="detail-loading">Loading job details…</div>';
+        if (isMobileLayout()) {
+            mobileDetailContent.innerHTML = html;
+            mobileDetailOverlay.classList.add("open");
+            document.body.style.overflow = "hidden";
+        } else {
+            detailContent.innerHTML = html;
+            if (detailPlaceholder) detailPlaceholder.style.display = "none";
+        }
+    }
 
-        const job = event.target.closest(".job-item");
+    function showError() {
+        showDetails('<div class="detail-loading">Could not load this job. Please try again.</div>');
+    }
 
-        if (!job) return;
+    async function openJobDetails(card) {
+        if (!card) return;
 
-        // Allow links inside the job card to work normally.
-        if (event.target.closest("a")) return;
+        const id = card.dataset.id;
+        if (!id || !detailsUrl) return;
 
-        openJobDetails(job);
-    });
+        // Highlight the selected card
+        jobList.querySelectorAll(".job-item.selected").forEach(function (item) {
+            item.classList.remove("selected");
+        });
+        card.classList.add("selected");
 
-    // Close mobile job details.
+        latestRequestedId = id;
+
+        // Already loaded before? Show it immediately.
+        if (detailsCache.has(id)) {
+            showDetails(detailsCache.get(id));
+            return;
+        }
+
+        showLoading();
+
+        try {
+            const response = await fetch(detailsUrl + "/" + encodeURIComponent(id), {
+                headers: { "X-Requested-With": "XMLHttpRequest" },
+                credentials: "same-origin"
+            });
+
+            if (!response.ok) throw new Error("HTTP " + response.status);
+
+            const html = await response.text();
+            detailsCache.set(id, html);
+
+            // Show it only if the user did not click another job meanwhile
+            if (latestRequestedId === id) {
+                showDetails(html);
+            }
+        } catch (error) {
+            if (latestRequestedId === id) showError();
+        }
+    }
+
+    // One click handler for all job cards
+    if (jobList) {
+        jobList.addEventListener("click", function (event) {
+            const card = event.target.closest(".job-item");
+            if (!card) return;
+
+            // Let links inside the card work normally
+            if (event.target.closest("a")) return;
+
+            openJobDetails(card);
+        });
+    }
+
     if (closeJobDetails) {
         closeJobDetails.addEventListener("click", closeMobileDetails);
     }
 
-    // --------------------------------------------------
-    // FILTER JOBS
-    // --------------------------------------------------
-
-    function filterJobs() {
-
-        const keyword = getValue(keywordSearch);
-        const location = getValue(locationSearch);
-        const category = getValue(categoryFilter);
-
-        const selectedEmployment = getCheckedFilters("employment");
-        const selectedWorkplace = getCheckedFilters("workplace");
-
-        const minimumSalary = minSalary.value.trim() !== ""
-            ? parseFloat(minSalary.value)
-            : null;
-
-        const maximumSalary = maxSalary.value.trim() !== ""
-            ? parseFloat(maxSalary.value)
-            : null;
-
-        filteredJobs = allJobs.filter(job => {
-
-            const title = (job.dataset.title || "").toLowerCase();
-            const company = (job.dataset.company || "").toLowerCase();
-            const jobLocation = (job.dataset.location || "").toLowerCase();
-            const jobEmployment = (job.dataset.employment || "").toLowerCase();
-            const jobWorkplace = (job.dataset.workplace || "").toLowerCase();
-            const jobCategory = (job.dataset.category || "").toLowerCase();
-
-            const description = (
-                job.querySelector(".job-description-preview")?.textContent || ""
-            ).toLowerCase();
-
-            const skills = Array.from(
-                job.querySelectorAll(".tag-skill")
-            ).map(skill => skill.textContent.toLowerCase()).join(" ");
-
-            // Keyword search
-            const matchesKeyword =
-                !keyword ||
-                title.includes(keyword) ||
-                company.includes(keyword) ||
-                jobCategory.includes(keyword) ||
-                description.includes(keyword) ||
-                skills.includes(keyword);
-
-            // Location search
-            const matchesLocation =
-                !location || jobLocation.includes(location);
-
-            // Category search
-            const matchesCategory =
-                !category || jobCategory.includes(category);
-
-            // Employment type
-            const matchesEmployment =
-                selectedEmployment.length === 0 ||
-                selectedEmployment.includes(jobEmployment);
-
-            // Workplace
-            const matchesWorkplace =
-                selectedWorkplace.length === 0 ||
-                selectedWorkplace.includes(jobWorkplace);
-
-            // Salary range
-            const jobMinimum = getSalary(job, "minsalary");
-            const jobMaximum = getSalary(job, "maxsalary");
-
-            let matchesSalary = true;
-
-            if (minimumSalary !== null && !Number.isNaN(minimumSalary)) {
-                matchesSalary = matchesSalary &&
-                    jobMaximum >= minimumSalary;
-            }
-
-            if (maximumSalary !== null && !Number.isNaN(maximumSalary)) {
-                matchesSalary = matchesSalary &&
-                    jobMinimum <= maximumSalary;
-            }
-
-            return matchesKeyword &&
-                matchesLocation &&
-                matchesCategory &&
-                matchesEmployment &&
-                matchesWorkplace &&
-                matchesSalary;
-        });
-
-        sortFilteredJobs();
-
-        currentPage = 1;
-        renderJobs();
-    }
-
-    // --------------------------------------------------
-    // SORT JOBS
-    // --------------------------------------------------
-
-    function sortFilteredJobs() {
-
-        const sortValue = sortJobs ? sortJobs.value : "recent";
-
-        if (sortValue === "salaryHigh") {
-
-            filteredJobs.sort((a, b) => {
-                return getSalary(b, "maxsalary") -
-                    getSalary(a, "maxsalary");
-            });
-
-        } else if (sortValue === "salaryLow") {
-
-            filteredJobs.sort((a, b) => {
-                return getSalary(a, "minsalary") -
-                    getSalary(b, "minsalary");
-            });
-
-        } else {
-
-            filteredJobs.sort((a, b) => {
-                const dateA = new Date(a.dataset.posted || 0);
-                const dateB = new Date(b.dataset.posted || 0);
-
-                return dateB - dateA;
-            });
-        }
-    }
-
-    // --------------------------------------------------
-    // PAGINATION
-    // --------------------------------------------------
-
-    function renderPagination() {
-
-        pageNumbers.innerHTML = "";
-
-        const totalPages = Math.ceil(
-            filteredJobs.length / jobsPerPage
-        );
-
-        if (totalPages <= 1) {
-            pagination.hidden = true;
-            paginationInfo.hidden = true;
-            return;
-        }
-
-        pagination.hidden = false;
-        paginationInfo.hidden = false;
-
-        prevPage.disabled = currentPage === 1;
-        nextPage.disabled = currentPage === totalPages;
-
-        // Show page numbers.
-        for (let page = 1; page <= totalPages; page++) {
-
-            const button = document.createElement("button");
-
-            button.type = "button";
-            button.className = "page-number";
-            button.textContent = page;
-            button.setAttribute("aria-label", `Go to page ${page}`);
-
-            if (page === currentPage) {
-                button.classList.add("active");
-                button.setAttribute("aria-current", "page");
-            }
-
-            button.addEventListener("click", function () {
-                currentPage = page;
-                renderJobs();
-                scrollToJobList();
-            });
-
-            pageNumbers.appendChild(button);
-        }
-
-        const start = (currentPage - 1) * jobsPerPage + 1;
-        const end = Math.min(
-            currentPage * jobsPerPage,
-            filteredJobs.length
-        );
-
-        paginationInfo.textContent =
-            `Showing ${start}–${end} of ${filteredJobs.length} jobs`;
-    }
-
-    function scrollToJobList() {
-
-        const section = document.querySelector(".job-list-section");
-
-        if (section) {
-            section.scrollIntoView({
-                behavior: "smooth",
-                block: "start"
-            });
-        }
-    }
-
-    // --------------------------------------------------
-    // DISPLAY JOBS
-    // --------------------------------------------------
-
-    function renderJobs() {
-
-        // Hide all job cards first.
-        allJobs.forEach(job => {
-            job.style.display = "none";
-        });
-
-        const totalJobs = filteredJobs.length;
-        const totalPages = Math.ceil(totalJobs / jobsPerPage);
-
-        if (totalJobs === 0) {
-
-            jobCount.textContent = "0";
-            noJobs.style.display = "block";
-
-            pagination.hidden = true;
-            paginationInfo.hidden = true;
-
-            // Clear selected details.
-            detailContent.innerHTML = "";
-
-            if (detailPlaceholder) {
-                detailPlaceholder.style.display = "flex";
-            }
-
-            closeMobileDetails();
-            return;
-        }
-
-        noJobs.style.display = "none";
-
-        // Keep current page within valid range.
-        if (currentPage > totalPages) {
-            currentPage = totalPages;
-        }
-
-        const startIndex = (currentPage - 1) * jobsPerPage;
-        const endIndex = startIndex + jobsPerPage;
-
-        const currentJobs = filteredJobs.slice(startIndex, endIndex);
-
-        currentJobs.forEach(job => {
-            job.style.display = "";
-            jobList.appendChild(job);
-        });
-
-        jobCount.textContent = totalJobs;
-
-        renderPagination();
-
-        // Automatically select the first visible job on desktop.
-        if (!isMobileLayout() && currentJobs.length > 0) {
-
-            const selectedJob = currentJobs.find(job =>
-                job.classList.contains("selected")
-            );
-
-            openJobDetails(selectedJob || currentJobs[0]);
-        }
-    }
-
-    // --------------------------------------------------
-    // SEARCH BUTTON
-    // --------------------------------------------------
-
-    if (searchButton) {
-        searchButton.addEventListener("click", function () {
-            filterJobs();
-        });
-    }
-
-    // Search when pressing Enter.
-    [keywordSearch, locationSearch].forEach(input => {
-
-        if (!input) return;
-
-        input.addEventListener("keydown", function (event) {
-
-            if (event.key === "Enter") {
-                event.preventDefault();
-                filterJobs();
-            }
-        });
-    });
-
-    // --------------------------------------------------
-    // APPLY FILTERS
-    // --------------------------------------------------
-
-    if (applyFilters) {
-        applyFilters.addEventListener("click", function () {
-
-            filterJobs();
-
-            if (window.innerWidth <= 1100) {
-                filterSidebar.classList.remove("open");
-            }
-        });
-    }
-
-    // --------------------------------------------------
-    // CLEAR FILTERS
-    // --------------------------------------------------
-
-    if (clearFilters) {
-        clearFilters.addEventListener("click", function () {
-
-            if (keywordSearch) keywordSearch.value = "";
-            if (locationSearch) locationSearch.value = "";
-            if (categoryFilter) categoryFilter.value = "";
-            if (minSalary) minSalary.value = "";
-            if (maxSalary) maxSalary.value = "";
-
-            document.querySelectorAll(".job-filter").forEach(input => {
-                input.checked = false;
-            });
-
-            if (sortJobs) {
-                sortJobs.value = "recent";
-            }
-
-            currentPage = 1;
-            filterJobs();
-
-            if (window.innerWidth <= 1100) {
-                filterSidebar.classList.remove("open");
-            }
-        });
-    }
-
-    // --------------------------------------------------
-    // SORT CHANGE
-    // --------------------------------------------------
-
-    if (sortJobs) {
-        sortJobs.addEventListener("change", function () {
-
-            sortFilteredJobs();
-            currentPage = 1;
-            renderJobs();
-        });
-    }
-
-    // --------------------------------------------------
-    // PREVIOUS / NEXT PAGE
-    // --------------------------------------------------
-
-    if (prevPage) {
-        prevPage.addEventListener("click", function () {
-
-            if (currentPage > 1) {
-                currentPage--;
-                renderJobs();
-                scrollToJobList();
-            }
-        });
-    }
-
-    if (nextPage) {
-        nextPage.addEventListener("click", function () {
-
-            const totalPages = Math.ceil(
-                filteredJobs.length / jobsPerPage
-            );
-
-            if (currentPage < totalPages) {
-                currentPage++;
-                renderJobs();
-                scrollToJobList();
-            }
-        });
-    }
-
-    // --------------------------------------------------
+    // ------------------------------------------------------------
     // MOBILE FILTER OPEN / CLOSE
-    // --------------------------------------------------
-
+    // ------------------------------------------------------------
     if (openFilters) {
         openFilters.addEventListener("click", function () {
             filterSidebar.classList.add("open");
@@ -520,48 +214,15 @@
         });
     }
 
-    // --------------------------------------------------
-    // WINDOW RESIZE
-    // --------------------------------------------------
-
     window.addEventListener("resize", function () {
-
-        // Close the mobile details overlay when returning to desktop.
-        if (!isMobileLayout()) {
-            closeMobileDetails();
-        }
+        if (!isMobileLayout()) closeMobileDetails();
     });
 
-    // --------------------------------------------------
-    // INITIAL PAGE LOAD
-    // --------------------------------------------------
-
-    sortFilteredJobs();
-    renderJobs();
-
-});
-
-
-// Apply search coming from the Home page (?keyword=...&location=...&category=...)
-document.addEventListener("DOMContentLoaded", function () {
-    const params = new URLSearchParams(window.location.search);
-    const keyword = params.get("keyword") || "";
-    const location = params.get("location") || "";
-    const category = params.get("category") || "";
-
-    if (!keyword && !location && !category) return;
-
-    const keywordInput = document.getElementById("keywordSearch");
-    const locationInput = document.getElementById("locationSearch");
-    const categoryInput = document.getElementById("categoryFilter");
-
-    if (keywordInput) keywordInput.value = keyword;
-    if (locationInput) locationInput.value = location;
-    if (categoryInput) categoryInput.value = category;
-
-    // Run the same logic the page uses when the user searches manually
-    const searchBtn = document.getElementById("searchButton");
-    const applyBtn = document.getElementById("applyFilters");
-    if (category && applyBtn) applyBtn.click();
-    else if (searchBtn) searchBtn.click();
+    // ------------------------------------------------------------
+    // ON PAGE LOAD: on desktop, show the first job in the right panel
+    // ------------------------------------------------------------
+    if (jobList && !isMobileLayout()) {
+        const firstCard = jobList.querySelector(".job-item");
+        if (firstCard) openJobDetails(firstCard);
+    }
 });

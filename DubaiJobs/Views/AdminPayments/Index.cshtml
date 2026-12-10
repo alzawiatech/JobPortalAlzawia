@@ -1,0 +1,772 @@
+@using DubaiJobs.Controllers
+@using DubaiJobs.Models
+@model AutoApplyPaymentsModel
+
+@{
+    ViewData["Title"] = "Auto Apply Payments";
+
+    // Dates are stored in UTC. Show them in Indian time.
+    string Ist(DateTime? d) => d.HasValue
+        ? d.Value.AddHours(5).AddMinutes(30).ToString("dd MMM yyyy, hh:mm tt")
+        : "-";
+
+    string Inr(long n) => "₹" + n.ToString("N0",
+        new System.Globalization.CultureInfo("en-IN"));
+
+    string StatusLabel(string s) => s switch
+    {
+        "COMPLETED" => "Confirmed",
+        "VERIFYING" => "Needs verification",
+        "FAILED" => "Rejected",
+        _ => "Not paid yet"
+    };
+
+    string StatusClass(string s) => s switch
+    {
+        "COMPLETED" => "ok",
+        "VERIFYING" => "wait",
+        "FAILED" => "bad",
+        _ => "idle"
+    };
+
+    string Step(int stage) =>
+        stage >= 0 && stage < AutoApplySteps.Names.Length
+            ? AutoApplySteps.Names[stage]
+            : "-";
+
+    string PageUrl(int p) => Url.Action("Index", "AdminPayments",
+        new { filter = Model.Filter, q = Model.Q, page = p })!;
+}
+
+@section Styles {
+    <style>
+        .ap-wrap {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 28px 16px 60px;
+        }
+
+        .ap-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+            .ap-head h1 {
+                font-size: 1.6rem;
+                font-weight: 800;
+                color: #14243d;
+                margin: 0;
+            }
+
+            .ap-head a {
+                font-weight: 700;
+                color: #2563eb;
+                text-decoration: none;
+            }
+
+        .ap-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .ap-stat {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            padding: 16px 18px;
+        }
+
+            .ap-stat span {
+                display: block;
+                font-size: 13px;
+                color: #64748b;
+                font-weight: 600;
+            }
+
+            .ap-stat strong {
+                display: block;
+                font-size: 1.5rem;
+                color: #14243d;
+                margin-top: 2px;
+            }
+
+            .ap-stat small {
+                color: #64748b;
+            }
+
+        .ap-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .ap-tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+            .ap-tabs a {
+                padding: 8px 14px;
+                border-radius: 10px;
+                border: 1px solid #e5e7eb;
+                background: #fff;
+                color: #334155;
+                font-weight: 700;
+                font-size: 14px;
+                text-decoration: none;
+            }
+
+                .ap-tabs a.on {
+                    background: #14243d;
+                    border-color: #14243d;
+                    color: #fff;
+                }
+
+        .ap-search {
+            display: flex;
+            gap: 8px;
+            flex: 1 1 280px;
+            max-width: 460px;
+        }
+
+            .ap-search input {
+                flex: 1;
+                min-width: 0;
+                padding: 9px 12px;
+                border: 1px solid #cbd5e1;
+                border-radius: 10px;
+                font: inherit;
+            }
+
+            .ap-search button {
+                padding: 9px 16px;
+                border: 0;
+                border-radius: 10px;
+                background: #2563eb;
+                color: #fff;
+                font-weight: 700;
+                cursor: pointer;
+            }
+
+        .ap-table {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            overflow: hidden;
+        }
+
+        .ap-scroll {
+            overflow-x: auto;
+        }
+
+        .ap-table table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1000px;
+        }
+
+        .ap-table th {
+            text-align: left;
+            font-size: 12.5px;
+            color: #64748b;
+            font-weight: 700;
+            padding: 11px 14px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .ap-table td {
+            padding: 12px 14px;
+            border-bottom: 1px solid #eef2f7;
+            font-size: 14px;
+            vertical-align: top;
+        }
+
+        .ap-table tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .ap-name b {
+            display: block;
+            color: #14243d;
+        }
+
+        .ap-name span {
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .ap-amt {
+            font-weight: 800;
+            color: #14243d;
+            white-space: nowrap;
+        }
+
+        .ap-tag {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+            .ap-tag.ok {
+                background: #dcfce7;
+                color: #166534;
+            }
+
+            .ap-tag.wait {
+                background: #fef3c7;
+                color: #92400e;
+            }
+
+            .ap-tag.bad {
+                background: #fee2e2;
+                color: #991b1b;
+            }
+
+            .ap-tag.idle {
+                background: #e2e8f0;
+                color: #475569;
+            }
+
+        .ap-btn {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 9px;
+            border: 1px solid #2563eb;
+            color: #2563eb;
+            background: #fff;
+            font-weight: 700;
+            font-size: 13px;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+            .ap-btn:hover {
+                background: #2563eb;
+                color: #fff;
+            }
+
+            .ap-btn.muted {
+                border-color: #cbd5e1;
+                color: #94a3b8;
+                pointer-events: none;
+            }
+
+        /* Confirm Payment button */
+        .ap-confirm-btn {
+            display: inline-block;
+            padding: 9px 13px;
+            border: none;
+            border-radius: 9px;
+            background: #16a34a;
+            color: #fff;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background .2s ease;
+        }
+
+            .ap-confirm-btn:hover {
+                background: #15803d;
+            }
+
+            .ap-confirm-btn:active {
+                transform: scale(.98);
+            }
+
+        .ap-confirmed {
+            display: inline-block;
+            padding: 8px 12px;
+            border-radius: 9px;
+            background: #dcfce7;
+            color: #166534;
+            font-size: 13px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .ap-more summary {
+            cursor: pointer;
+            color: #2563eb;
+            font-weight: 700;
+            font-size: 13px;
+            list-style: none;
+            margin-top: 6px;
+        }
+
+            .ap-more summary::-webkit-details-marker {
+                display: none;
+            }
+
+        .ap-detail {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+            gap: 8px 22px;
+            margin: 10px 0 2px;
+            padding: 12px 14px;
+            background: #f8fafc;
+            border-radius: 10px;
+        }
+
+            .ap-detail div {
+                font-size: 13px;
+                color: #334155;
+                overflow-wrap: anywhere;
+            }
+
+            .ap-detail dt {
+                display: block;
+                font-size: 12px;
+                color: #64748b;
+                font-weight: 700;
+            }
+
+            .ap-detail dd {
+                margin: 0;
+            }
+
+        .ap-empty {
+            padding: 40px 16px;
+            text-align: center;
+            color: #64748b;
+        }
+
+        .ap-pager {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 14px;
+            margin-top: 18px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+            .ap-pager a {
+                color: #2563eb;
+                text-decoration: none;
+                font-weight: 700;
+            }
+
+            .ap-pager span.off {
+                color: #cbd5e1;
+            }
+
+        /* Success and error alerts */
+        .ap-alert {
+            padding: 13px 16px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+            .ap-alert.success {
+                background: #dcfce7;
+                border: 1px solid #bbf7d0;
+                color: #166534;
+            }
+
+            .ap-alert.error {
+                background: #fee2e2;
+                border: 1px solid #fecaca;
+                color: #991b1b;
+            }
+
+        @@media (max-width: 600px) {
+            .ap-wrap {
+                padding: 20px 10px 40px;
+            }
+
+            .ap-head h1 {
+                font-size: 1.35rem;
+            }
+
+            .ap-search {
+                max-width: 100%;
+            }
+
+            .ap-tabs a {
+                padding: 7px 10px;
+                font-size: 12px;
+            }
+        }
+    </style>
+}
+
+<div class="ap-wrap">
+
+    <!-- Page heading -->
+    <div class="ap-head">
+        <h1>Auto Apply Payments</h1>
+
+        <a asp-controller="AutoApply"
+           asp-action="Manage">
+            ← Back to orders
+        </a>
+    </div>
+
+    <!-- Success / Error messages -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="ap-alert success">
+            ✓ @TempData["Success"]
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="ap-alert error">
+            ⚠ @TempData["Error"]
+        </div>
+    }
+
+    <!-- Payment statistics -->
+    <div class="ap-stats">
+
+        <div class="ap-stat">
+            <span>Confirmed payments</span>
+            <strong>@Inr(Model.ConfirmedTotal)</strong>
+            <small>@Model.ConfirmedCount orders</small>
+        </div>
+
+        <div class="ap-stat">
+            <span>Waiting for your verification</span>
+            <strong>@Inr(Model.VerifyingTotal)</strong>
+            <small>@Model.VerifyingCount orders with a UTR</small>
+        </div>
+
+    </div>
+
+    <!-- Filters and search -->
+    <div class="ap-bar">
+
+        <div class="ap-tabs">
+
+            <a class="@(Model.Filter == "confirmed" ? "on" : "")"
+               asp-action="Index"
+               asp-route-filter="confirmed"
+               asp-route-q="@Model.Q">
+                Confirmed
+            </a>
+
+            <a class="@(Model.Filter == "verifying" ? "on" : "")"
+               asp-action="Index"
+               asp-route-filter="verifying"
+               asp-route-q="@Model.Q">
+                Needs verification
+            </a>
+
+            <a class="@(Model.Filter == "all" ? "on" : "")"
+               asp-action="Index"
+               asp-route-filter="all"
+               asp-route-q="@Model.Q">
+                All orders
+            </a>
+
+        </div>
+
+        <form class="ap-search"
+              method="get"
+              asp-action="Index">
+
+            <input type="hidden"
+                   name="filter"
+                   value="@Model.Filter" />
+
+            <input type="search"
+                   name="q"
+                   value="@Model.Q"
+                   placeholder="Name, email, phone, UTR, order ID or country"
+                   aria-label="Search payments" />
+
+            <button type="submit">Search</button>
+
+        </form>
+
+    </div>
+
+    <!-- Payments table -->
+    <div class="ap-table">
+
+        @if (Model.Orders.Count == 0)
+        {
+            <div class="ap-empty">
+                @(Model.Q != null
+                    ? "No orders match your search."
+                    : "No payments in this list yet.")
+            </div>
+        }
+        else
+        {
+            <div class="ap-scroll">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Customer</th>
+                            <th>Plan</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>UTR</th>
+                            <th>Date (IST)</th>
+                            <th>CV</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var o in Model.Orders)
+                        {
+                            <tr>
+
+                                <!-- Customer -->
+                                <td class="ap-name">
+
+                                    <b>@o.FullName</b>
+
+                                    <span>
+                                        @o.Email<br />
+                                        @o.Phone
+                                    </span>
+
+                                    <details class="ap-more">
+
+                                        <summary>Full details</summary>
+
+                                        <dl class="ap-detail">
+
+                                            <div>
+                                                <dt>Order ID</dt>
+                                                <dd>@o.OrderCode</dd>
+                                            </div>
+
+                                            <div>
+                                                <dt>Countries</dt>
+                                                <dd>@o.Countries</dd>
+                                            </div>
+
+                                            <div>
+                                                <dt>Plan</dt>
+                                                <dd>@o.PlanName</dd>
+                                            </div>
+
+                                            <div>
+                                                <dt>Amount</dt>
+                                                <dd>@Inr(o.AmountInRupees)</dd>
+                                            </div>
+
+                                            <div>
+                                                <dt>Payment mode</dt>
+                                                <dd>@(o.PaymentMode ?? "-")</dd>
+                                            </div>
+
+                                            <div>
+                                                <dt>UTR (UPI reference)</dt>
+                                                <dd>@(o.UpiReference ?? "-")</dd>
+                                            </div>
+
+                                            <div>
+                                                <dt>Order created</dt>
+                                                <dd>@Ist(o.CreatedAt)</dd>
+                                            </div>
+
+                                            <div>
+                                                <dt>UTR submitted</dt>
+                                                <dd>@Ist(o.UpiSubmittedAt)</dd>
+                                            </div>
+
+                                            <div>
+                                                <dt>Payment confirmed</dt>
+                                                <dd>@Ist(o.PaidAt)</dd>
+                                            </div>
+
+                                            <div>
+                                                <dt>Progress step</dt>
+                                                <dd>@Step(o.Stage)</dd>
+                                            </div>
+
+                                            <div>
+                                                <dt>CV file</dt>
+                                                <dd>@(o.ResumeOriginalFileName ?? "-")</dd>
+                                            </div>
+
+                                            <div>
+                                                <dt>Linked account</dt>
+                                                <dd>
+                                                    @(string.IsNullOrEmpty(o.UserId)
+                                                        ? "Guest"
+                                                        : "Signed-in user")
+                                                </dd>
+                                            </div>
+
+                                            <div>
+                                                <dt>Customer order page</dt>
+                                                <dd>
+                                                    <a asp-controller="AutoApply"
+                                                       asp-action="Status"
+                                                       asp-route-orderCode="@o.OrderCode"
+                                                       target="_blank"
+                                                       rel="noopener">
+                                                        Open status page
+                                                    </a>
+                                                </dd>
+                                            </div>
+
+                                        </dl>
+
+                                    </details>
+
+                                </td>
+
+                                <!-- Plan -->
+                                <td>@o.PlanName</td>
+
+                                <!-- Amount -->
+                                <td class="ap-amt">
+                                    @Inr(o.AmountInRupees)
+                                </td>
+
+                                <!-- Payment status -->
+                                <td>
+                                    <span class="ap-tag @StatusClass(o.PaymentStatus)">
+                                        @StatusLabel(o.PaymentStatus)
+                                    </span>
+                                </td>
+
+                                <!-- UTR -->
+                                <td>
+                                    @(o.UpiReference ?? "-")
+                                </td>
+
+                                <!-- Date -->
+                                <td>
+                                    @Ist(o.PaidAt ?? o.UpiSubmittedAt ?? o.CreatedAt)
+                                </td>
+
+                                <!-- CV download -->
+                                <td>
+
+                                    @if (!string.IsNullOrEmpty(o.ResumePath))
+                                    {
+                                        <a class="ap-btn"
+                                           asp-controller="AdminPayments"
+                                           asp-action="Cv"
+                                           asp-route-id="@o.Id">
+                                            Download CV
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="ap-btn muted">
+                                            No CV
+                                        </span>
+                                    }
+
+                                </td>
+
+                                <!-- Confirm payment -->
+                                <td>
+
+                                    @if (o.PaymentStatus == "VERIFYING" &&
+                                         !string.IsNullOrWhiteSpace(o.UpiReference))
+                                    {
+                                        <form asp-controller="AdminPayments"
+                                              asp-action="ConfirmPayment"
+                                              asp-route-id="@o.Id"
+                                              method="post"
+                                              onsubmit="return confirm('Have you checked and verified this UTR in your PhonePe account? Once confirmed, this order will be marked as paid. Continue?');">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <button type="submit"
+                                                    class="ap-confirm-btn">
+                                                ✓ Confirm Payment
+                                            </button>
+
+                                        </form>
+                                    }
+                                    else if (o.PaymentStatus == "COMPLETED")
+                                    {
+                                        <span class="ap-confirmed">
+                                            ✓ Confirmed
+                                        </span>
+                                    }
+                                    else if (o.PaymentStatus == "FAILED")
+                                    {
+                                        <span class="ap-tag bad">
+                                            Rejected
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="ap-tag idle">
+                                            Awaiting UTR
+                                        </span>
+                                    }
+
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+
+    </div>
+
+    <!-- Pagination -->
+    @if (Model.TotalPages > 1)
+    {
+        <div class="ap-pager">
+
+            @if (Model.Page > 1)
+            {
+                <a href="@PageUrl(Model.Page - 1)">
+                    ← Previous
+                </a>
+            }
+            else
+            {
+                <span class="off">← Previous</span>
+            }
+
+            <span>
+                Page @Model.Page of @Model.TotalPages
+                (@Model.TotalCount orders)
+            </span>
+
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a href="@PageUrl(Model.Page + 1)">
+                    Next →
+                </a>
+            }
+            else
+            {
+                <span class="off">Next →</span>
+            }
+
+        </div>
+    }
+
+</div>

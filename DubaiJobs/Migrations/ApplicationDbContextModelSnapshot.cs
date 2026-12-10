@@ -316,7 +316,8 @@ namespace DubaiJobs.Migrations
 
                     b.Property<string>("Category")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
 
                     b.Property<string>("CompanyLogo")
                         .IsRequired()
@@ -344,7 +345,8 @@ namespace DubaiJobs.Migrations
 
                     b.Property<string>("EmployerId")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
                     b.Property<string>("EmploymentType")
                         .IsRequired()
@@ -384,6 +386,16 @@ namespace DubaiJobs.Migrations
                         .HasColumnType("longtext");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EmployerId");
+
+                    b.HasIndex("PostedAt");
+
+                    b.HasIndex("SalaryMax");
+
+                    b.HasIndex("SalaryMin");
+
+                    b.HasIndex("Category", "PostedAt");
 
                     b.ToTable("PostJobs");
                 });

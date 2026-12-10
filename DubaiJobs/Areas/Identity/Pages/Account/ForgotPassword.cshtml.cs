@@ -86,7 +86,7 @@ namespace DubaiJobs.Areas.Identity.Pages.Account
 <head>
     <meta charset=""UTF-8"">
     <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
-    <title>Reset Your DubaiJobs Password</title>
+    <title>Reset Your HireJett Password</title>
 </head>
 
 <body style=""
@@ -130,7 +130,7 @@ namespace DubaiJobs.Areas.Identity.Pages.Account
                                 font-size:27px;
                                 font-weight:bold;
                                 letter-spacing:0.5px;"">
-                                DubaiJobs
+                                HireJett
                             </div>
 
                             <p style=""
@@ -183,7 +183,7 @@ namespace DubaiJobs.Areas.Identity.Pages.Account
                                 line-height:1.8;
                                 margin:0 0 18px;"">
                                 We received a request to reset the password
-                                for your DubaiJobs account.
+                                for your HireJett account.
                                 No worries — you can create a new password
                                 by clicking the button below.
                             </p>
@@ -292,7 +292,7 @@ namespace DubaiJobs.Areas.Identity.Pages.Account
                                 font-size:13px;
                                 line-height:1.6;
                                 margin:0 0 7px;"">
-                                Thank you for choosing DubaiJobs.
+                                Thank you for choosing HireJett.com.
                             </p>
 
                             <p style=""
@@ -307,7 +307,7 @@ namespace DubaiJobs.Areas.Identity.Pages.Account
                                 color:#8995a6;
                                 font-size:11px;
                                 margin:13px 0 0;"">
-                                &copy; {DateTime.UtcNow.Year} DubaiJobs.
+                                &copy; {DateTime.UtcNow.Year} HireJett.
                                 All rights reserved.
                             </p>
 
@@ -326,7 +326,7 @@ namespace DubaiJobs.Areas.Identity.Pages.Account
 
             await _emailSender.SendEmailAsync(
                 Input.Email,
-                "Reset Your DubaiJobs Password",
+                "Reset Your HireJett Password",
                 emailBody);
 
             return RedirectToPage("./ForgotPasswordConfirmation");
